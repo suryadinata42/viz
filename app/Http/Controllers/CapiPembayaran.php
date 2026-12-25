@@ -7,24 +7,15 @@ use App\Models\Mpesanan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
-/**
- * Controller REST API Modul #4 — Integrasi Pembayaran Midtrans Snap API (Mode Sandbox)
- * Mengikuti standar arsitektur REST API dosen:
- * - Versioning: /api/v1/pembayaran/...
- * - Validasi: Validator::make() -> 422 Unprocessable Entity
- * - Response Wrapper: status, message, data (JSON_PRETTY_PRINT)
- * - Database: 100% Query Builder (DB::table) melalui Mpesanan & Mpembayaran (tanpa Eloquent)
- */
 class CapiPembayaran extends Controller
 {
-    /**
-     * Helper Response Wrapper JSON konsisten (JSON_PRETTY_PRINT).
-     */
     private function jsonResponse(string $status, string $message, mixed $data = null, int $httpCode = 200, ?array $extra = null): JsonResponse
     {
         $payload = [
@@ -43,14 +34,10 @@ class CapiPembayaran extends Controller
         return response()->json($payload, $httpCode, [], JSON_PRETTY_PRINT);
     }
 
-    /**
-     * Ambil Midtrans Server Key yang sudah dibersihkan dari spasi maupun tanda kutip.
-     */
     private function ambilServerKey(): string
     {
         return trim((string) config('services.midtrans.server_key'), " \t\n\r\0\x0B\"'");
     }
-
 
     private function isSandbox(string $serverKey): bool
     {
@@ -68,9 +55,6 @@ class CapiPembayaran extends Controller
         return !$isProduction || str_starts_with($serverKey, 'SB-');
     }
 
-    /**
-     * Validasi ketersediaan & format MIDTRANS_SERVER_KEY sesuai mode Sandbox/Production.
-     */
     private function validasiServerKey(string $serverKey): ?JsonResponse
     {
         if ($serverKey === '') {
@@ -110,9 +94,6 @@ class CapiPembayaran extends Controller
         return null;
     }
 
-    /**
-     * Susun pesan error asli dari respons gagal Midtrans (status_message / error_messages / body mentah).
-     */
     private function ekstrakPesanErrorMidtrans(\Illuminate\Http\Client\Response $response): array
     {
         $httpCode      = $response->status();
@@ -167,9 +148,6 @@ class CapiPembayaran extends Controller
         ];
     }
 
-    /**
-     * Tentukan kuota revisi bawaan berdasarkan nama paket layanan.
-     */
     private function hitungKuotaRevisi(string $paket): int
     {
         $p = strtolower($paket);
@@ -182,9 +160,26 @@ class CapiPembayaran extends Controller
         return 1;
     }
 
-    /**
-     * Tentukan label paket (Basic / Standard / Premium) dari nama layanan DB.
-     */
+    private function kodePesanan(): string
+    {
+        $awalan = 'ORD-' . date('ym');
+        if (!Schema::hasTable('pesanan')) {
+            return $awalan . '0001';
+        }
+
+        $terakhir = DB::table('pesanan')
+            ->where('no_pesanan', 'like', $awalan . '%')
+            ->orderByDesc('no_pesanan')
+            ->value('no_pesanan');
+
+        if (empty($terakhir)) {
+            return $awalan . '0001';
+        }
+
+        $nomorBaru = ((int) substr((string) $terakhir, strlen($awalan))) + 1;
+        return $awalan . str_pad((string) $nomorBaru, 4, '0', STR_PAD_LEFT);
+    }
+
     private function deteksiPaket(string $namaLayanan): string
     {
         $n = strtolower($namaLayanan);
@@ -197,9 +192,6 @@ class CapiPembayaran extends Controller
         return 'Basic';
     }
 
-    /**
-     * Format payment_type Midtrans agar mudah dibaca di tabel pembayaran.
-     */
     private function formatMetodeMidtrans(?string $paymentType): string
     {
         if (!$paymentType || trim($paymentType) === '') {
@@ -221,10 +213,6 @@ class CapiPembayaran extends Controller
         return $peta[$kunci] ?? ('Midtrans (' . ucwords(str_replace('_', ' ', $kunci)) . ')');
     }
 
-    /**
-     * POST /api/v1/pembayaran/snap
-     * Buat pesanan baru (Menunggu Pembayaran), simpan pembayaran Pending, lalu minta Snap Token ke Midtrans Sandbox.
-     */
     public function buatSnap(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
@@ -270,7 +258,6 @@ class CapiPembayaran extends Controller
         $validated = $validator->validated();
         $mpesanan = new Mpesanan();
 
-        // 1. Validasi layanan aktif di katalog_layanan
         $layananDb = $mpesanan->cariLayananById((int) $validated['id_layanan']);
         if (!$layananDb) {
             return $this->jsonResponse(
@@ -281,13 +268,11 @@ class CapiPembayaran extends Controller
             );
         }
 
-        // 2. Cek konfigurasi & format Server Key Midtrans
         $serverKey = $this->ambilServerKey();
         if ($errKey = $this->validasiServerKey($serverKey)) {
             return $errKey;
         }
 
-        // 3. Tentukan ID klien (dari parameter valid, sesi login, atau fallback klien)
         $idKlien = null;
         if (!empty($validated['id_klien'])) {
             $idKlien = $mpesanan->cariKlienValidById((int) $validated['id_klien']);
@@ -307,7 +292,6 @@ class CapiPembayaran extends Controller
             );
         }
 
-        // 4. Simpan file_referensi bila diunggah
         $pathFileReferensi = null;
         if ($request->hasFile('file_referensi')) {
             $file = $request->file('file_referensi');
@@ -323,7 +307,6 @@ class CapiPembayaran extends Controller
             $pathFileReferensi = 'uploads/referensi/' . $namaFile;
         }
 
-        // 5. Penugasan desainer otomatis / pilihan klien
         $idDesainerPilihan = $validated['mode_desainer'] === 'Pilih Sendiri' && !empty($validated['id_desainer'])
             ? (int) $validated['id_desainer']
             : null;
@@ -334,8 +317,7 @@ class CapiPembayaran extends Controller
             $idDesainerPilihan
         );
 
-        // 6. Generate nomor pesanan & simpan transaksi awal (Menunggu Pembayaran / Pending)
-        $noPesanan   = $mpesanan->buatNoPesanan();
+        $noPesanan   = $this->kodePesanan();
         $paketLabel  = $this->deteksiPaket($layananDb->nama_layanan);
         $kuotaRevisi = $this->hitungKuotaRevisi($layananDb->nama_layanan);
         $totalHarga  = (int) $layananDb->harga;
@@ -376,7 +358,6 @@ class CapiPembayaran extends Controller
             $ketRiwayat
         );
 
-        // 7. Siapkan payload & panggil Midtrans Snap API (Sandbox / Production)
         $klienData = $mpesanan->ambilDataKlienById($idKlien);
         $snapUrl = $this->isSandbox($serverKey)
             ? 'https://app.sandbox.midtrans.com/snap/v1/transactions'
@@ -460,7 +441,6 @@ class CapiPembayaran extends Controller
 
         $body = $response->json() ?? [];
 
-        // 8. Simpan Snap Token ke tabel pembayaran via Query Builder
         $snapToken = (string) $body['token'];
         $mpembayaran = new Mpembayaran();
         $mpembayaran->simpanSnapToken($idPesanan, $snapToken);
@@ -483,10 +463,6 @@ class CapiPembayaran extends Controller
         );
     }
 
-    /**
-     * GET /api/v1/pembayaran/{no_pesanan}/status
-     * Cek status transaksi langsung ke Midtrans v2 Status API dan sinkronkan ke MySQL via Query Builder.
-     */
     public function cekStatus(string $no_pesanan): JsonResponse
     {
         $noPesanan = trim($no_pesanan);
@@ -614,10 +590,6 @@ class CapiPembayaran extends Controller
         );
     }
 
-    /**
-     * POST /api/v1/pembayaran/midtrans-callback
-     * Webhook Notification dari Midtrans dengan verifikasi signature SHA-512.
-     */
     public function midtransCallback(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [

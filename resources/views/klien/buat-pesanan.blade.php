@@ -51,10 +51,8 @@
       data-midtrans-enabled="{{ filter_var(config('services.midtrans.enabled', true), FILTER_VALIDATE_BOOLEAN) ? '1' : '0' }}">
 
     <div class="od-card">
-        {{-- Judul Kartu (Berubah menjadi "Pembayaran" di Langkah 5 sesuai Wireframe 4) --}}
         <h1 class="od-judul" id="judulWizardPesanan">Buat Pesanan</h1>
 
-        {{-- Stepper 1 - 5 sesuai Wireframe 4 --}}
         <ol class="od-stepper" id="stepperPesanan" aria-label="Tahapan Pemesanan">
             <li class="od-step aktif" data-step-indikator="1">
                 <span class="od-no">1</span>
@@ -92,7 +90,6 @@
         <form id="formWizardPesanan" action="{{ route('pesanan.store') }}" method="POST" enctype="multipart/form-data" novalidate>
             @csrf
 
-            {{-- ==================== LANGKAH 1: PILIH LAYANAN (S4-2-b) ==================== --}}
             <fieldset class="od-pane aktif" data-pane="1">
                 <legend>Pilih Layanan</legend>
 
@@ -137,7 +134,6 @@
                 </div>
             </fieldset>
 
-            {{-- ==================== LANGKAH 2: BRIEF PROJEK & DESAINER (S4-2-b & S4-8-a) ==================== --}}
             <fieldset class="od-pane" data-pane="2">
                 <legend>Brief Projek</legend>
 
@@ -164,7 +160,6 @@
                     </div>
                 </div>
 
-                {{-- Pilihan Desainer: Otomatis vs Pilih Sendiri (S4-8-a) --}}
                 <div class="od-field">
                     <span class="od-label">Desainer</span>
                     <div class="od-desainer">
@@ -195,7 +190,6 @@
                 </div>
             </fieldset>
 
-            {{-- ==================== LANGKAH 3: REFERENSI (S4-2-b) ==================== --}}
             <fieldset class="od-pane" data-pane="3">
                 <legend>Referensi</legend>
 
@@ -225,7 +219,6 @@
                 </div>
             </fieldset>
 
-            {{-- ==================== LANGKAH 4: PERIKSA LAGI PESANAN MU (S4-2-b) ==================== --}}
             <fieldset class="od-pane" data-pane="4">
                 <legend>Periksa Lagi Pesanan mu</legend>
 
@@ -266,7 +259,6 @@
                 </div>
             </fieldset>
 
-            {{-- ==================== LANGKAH 5: PEMBAYARAN (S4-2-d) ==================== --}}
             <fieldset class="od-pane" data-pane="5">
                 <legend>Metode Pembayaran</legend>
 
@@ -344,7 +336,6 @@
         </form>
     </div>
 
-    {{-- ==================== POPUP PEMBAYARAN BERHASIL (Wireframe 4 Kanan Bawah — Data Asli DB) ==================== --}}
     <dialog class="dlg-publik" id="modalBayarBerhasil" style="width:min(420px,calc(100vw - 2rem));" aria-labelledby="judulBayarBerhasil">
         <div class="dlg-publik__head" style="border-bottom:0;padding-bottom:0;">
             <span></span>

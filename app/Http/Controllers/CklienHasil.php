@@ -7,12 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 
-/**
- * Controller Modul #7 — Meninjau Hasil & Mengajukan Revisi (Role Klien)
- * - S4-3-d : Meninjau Hasil Desain, Menyetujui Hasil Akhir, & Mengunduh File Hasil
- * - S4-7-a : Mengajukan Revisi (Cek Kuota + Upload Lampiran ke public/uploads/revisi/)
- * - S4-9-a : Isi Ulang Kuota Revisi Tambahan
- */
 class CklienHasil extends Controller
 {
     private function idKlienLogin(): int
@@ -20,9 +14,6 @@ class CklienHasil extends Controller
         return (int) Auth::id();
     }
 
-    /**
-     * Daftar paket isi ulang kuota revisi (S4-9-a).
-     */
     private function paketKuotaRevisi(): array
     {
         return [
@@ -41,9 +32,6 @@ class CklienHasil extends Controller
         ];
     }
 
-    /**
-     * S4-3-d: Halaman daftar & peninjauan hasil desain milik klien yang sedang login.
-     */
     public function index(Request $request, ?int $id = null)
     {
         $judul = 'Tinjau Hasil Awal — Viz3D Studio';
@@ -66,7 +54,6 @@ class CklienHasil extends Controller
                 ]);
             }
         } elseif (!empty($daftarPesananKlien)) {
-            // Prioritaskan pesanan terbaru yang sudah memiliki unggahan hasil desainer
             $prioritas = collect($daftarPesananKlien)->first(fn ($p) => $p['ada_hasil_awal'] || $p['ada_hasil_final'])
                 ?? $daftarPesananKlien[0];
             $pesananTinjau = $mklien->ambilDetailPesananKlien($idKlien, (int) $prioritas['id']);
@@ -75,9 +62,6 @@ class CklienHasil extends Controller
         return view('klien.tinjau-hasil', compact('judul', 'daftarPesananKlien', 'pesananTinjau', 'paketKuota'));
     }
 
-    /**
-     * S4-3-d: Klien menyetujui hasil pekerjaan -> status berubah Selesai + waktu_selesai.
-     */
     public function setujui($id)
     {
         $idKlien = $this->idKlienLogin();
@@ -101,9 +85,6 @@ class CklienHasil extends Controller
             ]);
     }
 
-    /**
-     * S4-7-a: Klien mengajukan revisi (validasi di Controller, cek kuota, upload ke public/uploads/revisi/).
-     */
     public function ajukanRevisi(Request $request, $id)
     {
         $validated = $request->validate([
@@ -184,9 +165,6 @@ class CklienHasil extends Controller
             ]);
     }
 
-    /**
-     * S4-9-a: Isi ulang kuota revisi tambahan.
-     */
     public function isiUlangKuota(Request $request, $id)
     {
         $validated = $request->validate([
@@ -229,9 +207,6 @@ class CklienHasil extends Controller
             ]);
     }
 
-    /**
-     * S4-3-d: Unduh file hasil desain final / awal secara aman (verifikasi kepemilikan klien).
-     */
     public function downloadHasil($id)
     {
         $idKlien = $this->idKlienLogin();

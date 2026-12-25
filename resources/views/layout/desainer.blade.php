@@ -22,7 +22,6 @@
 <body class="bg-gradasi">
 <div class="ad-page">
 
-    {{-- Top bar Panel Desainer --}}
     <header class="ad-top">
         <a href="{{ url('/') }}" class="ad-logo" title="Halaman Utama Viz3D">
             <img src="{{ asset('assets/images/Logo.png') }}" alt="Viz3D">
@@ -30,11 +29,6 @@
         <span class="ad-top-judul">Panel Desainer</span>
 
         <div class="ad-top-kanan">
-            <a href="#notifikasi" class="ad-lonceng" id="tombolNotifikasi" aria-label="Notifikasi">
-                <i class="fa-regular fa-bell"></i>
-                <span class="n">2</span>
-            </a>
-
             <div class="ad-user">
                 <span class="ad-av">{{ strtoupper(substr($profilNav['nama'], 0, 1)) }}</span>
                 <span class="teks">{{ $profilNav['nama'] }}</span>
@@ -52,7 +46,6 @@
     </header>
 
     <div class="ad-layout">
-        {{-- Sidebar MENU Desainer --}}
         <aside class="ad-nav" aria-label="Menu Desainer">
             <div class="ad-nav-judul">MENU Desainer</div>
             <ul>
@@ -87,7 +80,6 @@
             </ul>
         </aside>
 
-        {{-- Area konten utama --}}
         <main class="ad-main">
             <nav aria-label="Breadcrumb">
                 <ol class="ad-breadcrumb">
@@ -110,32 +102,6 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('.menu-segera').forEach(function (menu) {
-            menu.addEventListener('click', function (e) {
-                e.preventDefault();
-                Swal.fire({
-                    icon: 'info',
-                    title: menu.textContent.trim(),
-                    text: 'Halaman ini akan tersedia pada modul berikutnya.',
-                    confirmButtonText: 'Oke',
-                    buttonsStyling: false,
-                    customClass: { confirmButton: 'ad-btn gelap' }
-                });
-            });
-        });
-
-        var tombolNotif = document.getElementById('tombolNotifikasi');
-        if (tombolNotif) {
-            tombolNotif.addEventListener('click', function (e) {
-                e.preventDefault();
-                Swal.fire({
-                    toast: true, position: 'top-end', timer: 2600, showConfirmButton: false,
-                    icon: 'info', title: '2 pemberitahuan tugas & portofolio terbaru.',
-                    background: '#9FED72', color: '#143601', iconColor: '#143601'
-                });
-            });
-        }
-
         var tombolKeluar = document.getElementById('tombolKeluar');
         if (tombolKeluar) {
             tombolKeluar.addEventListener('click', function () {

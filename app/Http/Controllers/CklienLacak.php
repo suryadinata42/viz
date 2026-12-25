@@ -6,10 +6,6 @@ use App\Models\MklienLacak;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-/**
- * Controller Modul #9 — Melacak Progres Pesanan (Role Klien)
- * - S4-3-b : Melacak Progres Pesanan Real-Time, Stepper, & Kronologi Riwayat Status
- */
 class CklienLacak extends Controller
 {
     private function idKlienLogin(): int
@@ -17,9 +13,6 @@ class CklienLacak extends Controller
         return (int) Auth::id();
     }
 
-    /**
-     * Halaman utama daftar & pelacakan progres pesanan milik klien yang sedang login.
-     */
     public function index(Request $request)
     {
         $judul = 'Lacak Progres Pesanan — Viz3D';
@@ -43,9 +36,6 @@ class CklienLacak extends Controller
         return view('klien.lacak-pesanan', compact('judul', 'daftarPesananLacak', 'pesananAwal'));
     }
 
-    /**
-     * Endpoint JSON pencarian nomor pesanan milik klien login.
-     */
     public function cari(Request $request)
     {
         $validated = $request->validate([
@@ -71,9 +61,6 @@ class CklienLacak extends Controller
         ]);
     }
 
-    /**
-     * Endpoint JSON detail pelacakan & kronologi riwayat status terbaru untuk 1 pesanan milik klien.
-     */
     public function detail($id)
     {
         $idKlien = $this->idKlienLogin();

@@ -11,27 +11,14 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Controller Modul #1: Registrasi & Autentikasi Multi-Role
- * - S5-3  : Registrasi Akun Klien (Manual & Simulasi Google) -> Aktif otomatis
- * - S5-4  : Pendaftaran Desainer Freelance + Unggah Sampel Portofolio -> Menunggu Verifikasi Admin
- * - S4-11 : Pengajuan Upgrade Klien menjadi Desainer Freelance
- * - Login Multi-Role (Klien, Desainer, Admin, Pemilik)
- */
 class Cregistrasi extends Controller
 {
-    /**
-     * Tampilkan form Registrasi Akun Klien (S5-3).
-     */
     public function formKlien()
     {
         $judul = 'Registrasi Akun Klien — Viz3D';
         return view('auth.register-klien', compact('judul'));
     }
 
-    /**
-     * Simpan pendaftaran akun Klien baru (S5-3).
-     */
     public function simpanKlien(Request $request)
     {
         $aturan = [
@@ -95,18 +82,12 @@ class Cregistrasi extends Controller
         ]);
     }
 
-    /**
-     * Tampilkan form Pendaftaran Desainer Freelance (S5-4 & S4-11).
-     */
     public function formDesainer()
     {
         $judul = 'Pendaftaran Desainer Freelance — Viz3D';
         return view('auth.register-desainer', compact('judul'));
     }
 
-    /**
-     * Simpan pengajuan pendaftaran Desainer Freelance beserta sampel portofolio (S5-4 & S4-11).
-     */
     public function simpanDesainer(Request $request)
     {
         $aturan = [
@@ -153,7 +134,6 @@ class Cregistrasi extends Controller
             'setuju.accepted'            => 'Anda wajib menyetujui ketentuan mitra desainer Viz3D.',
         ]);
 
-        // Simpan pas foto & berkas sampel portofolio ke public/uploads/berkas_desainer/
         $daftarFileSampel = [];
         $folderTujuan = public_path('uploads/berkas_desainer');
         if (!File::isDirectory($folderTujuan)) {
@@ -220,18 +200,12 @@ class Cregistrasi extends Controller
         ]);
     }
 
-    /**
-     * Tampilkan halaman Login Multi-Role.
-     */
     public function formLogin()
     {
         $judul = 'Masuk ke Akun — Viz3D';
         return view('auth.login', compact('judul'));
     }
 
-    /**
-     * Proses Login Multi-Role (Klien, Desainer, Admin, Pemilik).
-     */
     public function prosesLogin(Request $request)
     {
         $request->validate([
@@ -261,7 +235,6 @@ class Cregistrasi extends Controller
                 $levelUser  = strtolower(trim((string) ($user->level ?? 'klien')));
                 $statusAkun = trim((string) ($user->status_akun ?? 'Aktif'));
 
-                // Blokir login desainer yang telah dinonaktifkan Admin (S2-7-d)
                 if (
                     $levelUser === 'desainer'
                     && MadminKelolaDesainer::apakahDesainerNonaktif((int) $user->id, $user->email ?? null)
@@ -334,24 +307,11 @@ class Cregistrasi extends Controller
                 ->withInput($request->only('identitas'));
         }
 
-        // Fallback pratinjau jika database belum dimigrasi
-        if (str_contains(strtolower($identitas), 'admin')) {
-            return redirect()->route('admin.layanan');
-        }
-        if (strtolower($identitas) === 'desainer' || str_contains(strtolower($identitas), 'raka')) {
-            return redirect()->route('desainer.portofolio');
-        }
-
-        return redirect()->route('publik.beranda', ['role' => 'klien'])->with('status', [
-            'judul' => 'Mode Pratinjau Login',
-            'pesan' => 'Masuk sebagai ' . $identitas,
-            'icon'  => 'success',
-        ]);
+        return back()
+            ->withErrors(['identitas' => 'Tabel users belum tersedia. Pastikan koneksi database MySQL aktif dan migrasi sudah dijalankan.'])
+            ->withInput($request->only('identitas'));
     }
 
-    /**
-     * Keluar dari sesi akun.
-     */
     public function logout(Request $request)
     {
         try {
@@ -359,7 +319,6 @@ class Cregistrasi extends Controller
             $request->session()->invalidate();
             $request->session()->regenerateToken();
         } catch (\Throwable $e) {
-            // Abaikan jika sesi belum menggunakan DB
         }
 
         return redirect()->route('publik.beranda')->with('status', [

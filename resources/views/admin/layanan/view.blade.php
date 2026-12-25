@@ -2,24 +2,9 @@
 
 @section('judul', 'Kelola Katalog Layanan')
 
-@php
-    // Data Katalog Layanan dari Basis Data (S2-2-a & S2-2-b)
-    $daftarLayanan = collect($daftarLayananDb ?? [])->map(function ($row) {
-        return [
-            'id'        => $row->id,
-            'nama'      => $row->nama_layanan ?? $row->nama ?? '-',
-            'deskripsi' => $row->deskripsi ?? '-',
-            'kategori'  => $row->kategori ?? 'Desain Grafis',
-            'harga'     => (int) ($row->harga ?? 0),
-            'estimasi'  => (int) ($row->estimasi_hari ?? 1),
-        ];
-    })->all();
-@endphp
-
 @section('konten')
 <div id="halamanAdminLayanan">
 
-    {{-- Header Halaman sesuai Wireframe 1 Kiri Atas --}}
     <div class="ad-judul-halaman">
         <div>
             <h1>KELOLA KATALOG LAYANAN</h1>
@@ -37,7 +22,6 @@
         </div>
     </div>
 
-    {{-- Kartu Tabel Katalog Layanan --}}
     <section class="ad-kartu" aria-label="Daftar Katalog Layanan">
         <div class="ad-toolbar">
             <div class="ad-cari">
@@ -58,6 +42,7 @@
             <table class="ad-tabel" id="tabelLayananAdmin">
                 <thead>
                     <tr>
+                        <th>No</th>
                         <th>Layanan</th>
                         <th>Kategori</th>
                         <th>Harga</th>
@@ -67,10 +52,6 @@
                 </thead>
                 <tbody id="tbodyLayananAdmin">
                     @foreach ($daftarLayanan as $d)
-                        @php
-                            $kelasKat = $d['kategori'] === '3D Modelling' ? 'd3' : 'grafis';
-                            $ikonKat = $d['kategori'] === '3D Modelling' ? 'fa-cube' : 'fa-palette';
-                        @endphp
                         <tr data-id="{{ $d['id'] }}"
                             data-nama="{{ $d['nama'] }}"
                             data-deskripsi="{{ $d['deskripsi'] }}"
@@ -78,13 +59,14 @@
                             data-harga="{{ $d['harga'] }}"
                             data-estimasi="{{ $d['estimasi'] }}"
                             data-url-hapus="{{ route('admin.layanan.hapus', $d['id']) }}">
+                            <td class="angka" data-label="No">{{ $loop->iteration }}</td>
                             <td class="nama" data-label="Layanan">
                                 <strong>{{ $d['nama'] }}</strong>
                                 <small>{{ $d['deskripsi'] }}</small>
                             </td>
                             <td data-label="Kategori">
-                                <span class="ad-lencana {{ $kelasKat }}">
-                                    <i class="fa-solid {{ $ikonKat }}"></i>
+                                <span class="ad-lencana {{ $d['kelas_kat'] }}">
+                                    <i class="fa-solid {{ $d['ikon_kat'] }}"></i>
                                     {{ $d['kategori'] }}
                                 </span>
                             </td>
@@ -95,8 +77,12 @@
                                 {{ $d['estimasi'] }} Hari
                             </td>
                             <td class="aksi" data-label="Aksi">
-                                <a href="{{ route('admin.layanan.edit', $d['id']) }}" class="ad-btn garis kecil">Ubah</a>
-                                <button type="button" class="ad-btn garis kecil" data-aksi-layanan="hapus">Hapus</button>
+                                <form action="{{ route('admin.layanan.hapus', $d['id']) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus data ini?');" style="display:inline-flex;gap:.4rem;align-items:center;">
+                                    @csrf
+                                    @method('DELETE')
+                                    <a href="{{ route('admin.layanan.edit', $d['id']) }}" class="ad-btn garis kecil">Ubah</a>
+                                    <button type="submit" class="ad-btn garis kecil">Hapus</button>
+                                </form>
                             </td>
                         </tr>
                     @endforeach
@@ -111,7 +97,6 @@
         </div>
     </section>
 
-    {{-- Form Tersembunyi untuk Hapus Layanan ke Database (DELETE) --}}
     <form id="formHapusLayananAdmin" action="" method="POST" style="display:none;">
         @csrf
         @method('DELETE')

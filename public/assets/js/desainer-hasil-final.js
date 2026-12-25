@@ -1,4 +1,3 @@
-/* Viz3D — Interaksi Halaman Hasil Final Desainer (S3-3-b) */
 (function () {
     'use strict';
 
@@ -21,7 +20,6 @@
         var urlUploadTemplate = halaman.dataset.urlUpload || '';
         var barisTabel = tabel ? Array.from(tabel.querySelectorAll('tbody tr')) : [];
 
-        // Modal Upload FILE FINAL
         var dlgUpload = document.getElementById('dlgUploadFinal');
         var formUpload = document.getElementById('formUploadFinal');
         var zonaUnggah = document.getElementById('zonaUnggahFinal');
@@ -36,9 +34,8 @@
         var teksProgres = document.getElementById('teksProgresFinal');
         var inputCatatan = document.getElementById('catatanFinalKlien');
 
-        // State unggah
         var barisAktif = null;
-        var berkasDipilih = []; // [{ file, nama, ext, ukuranTeks, urlGambar }]
+        var berkasDipilih = [];
         var progres = 0;
         var timerUnggah = null;
         var sedangTerputus = false;
@@ -54,7 +51,6 @@
             inputFile.files = dt.files;
         }
 
-        // ==================== Notifikasi SweetAlert2 (#9FED72, #FFCB56, #E00000) ====================
         function toastSukses(title) {
             if (typeof Swal === 'undefined') return;
             Swal.fire({
@@ -119,7 +115,6 @@
             return parts.length > 1 ? '.' + parts.pop().toUpperCase() : 'FILE';
         }
 
-        // ==================== Tutup Banner & Dialog ====================
         if (btnTutupBanner && bannerTerkirim) {
             btnTutupBanner.addEventListener('click', function () {
                 bannerTerkirim.hidden = true;
@@ -143,7 +138,6 @@
             });
         }
 
-        // ==================== Filter & Pencarian Tabel ====================
         function terapkanFilter() {
             var kueri = (inputCari ? inputCari.value : '').trim().toLowerCase();
             var status = selectStatus ? selectStatus.value : 'Semua';
@@ -186,7 +180,6 @@
             });
         }
 
-        // ==================== Reset & Render Daftar Berkas Modal ====================
         function hentikanTimer() {
             if (timerUnggah) {
                 clearInterval(timerUnggah);
@@ -265,7 +258,6 @@
             });
         }
 
-        // ==================== Animasi Progres Unggah + Simulasi Putus & Resume ====================
         function jalankanProgres(mulaiDari, izinkanPutus) {
             hentikanTimer();
             sedangTerputus = false;
@@ -374,7 +366,6 @@
             });
         }
 
-        // ==================== Preview File Final ====================
         if (btnPreview) {
             btnPreview.addEventListener('click', function () {
                 if (berkasDipilih.length === 0 || typeof Swal === 'undefined') return;
@@ -412,7 +403,6 @@
             });
         }
 
-        // ==================== Buka Modal Upload Hasil Final (Validasi Persetujuan & Lunas) ====================
         barisTabel.forEach(function (tr) {
             var btn = tr.querySelector('[data-buka-upload-final]');
             if (!btn) return;
@@ -449,7 +439,6 @@
             });
         });
 
-        // ==================== Submit Kirim File Final + Konfirmasi ====================
         if (formUpload) {
             formUpload.addEventListener('submit', function (e) {
                 e.preventDefault();

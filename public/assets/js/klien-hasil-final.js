@@ -1,4 +1,3 @@
-/* Viz3D — Interaksi Halaman Tinjau & Unduh Hasil Final (Terhubung 100% ke MySQL via CklienHasilFinal) */
 (function () {
     'use strict';
 
@@ -53,7 +52,6 @@
             });
         }
 
-        /* ---------------- 1. Pratinjau Gambar & Layar Penuh ---------------- */
         thumbs.forEach(function (btn) {
             btn.addEventListener('click', function () {
                 var url = btn.getAttribute('data-ganti-preview-final');
@@ -78,7 +76,6 @@
             });
         }
 
-        /* ---------------- 2. Download Semua File Nyata dari CklienHasilFinal@download ---------------- */
         if (btnDownloadSemua) {
             btnDownloadSemua.addEventListener('click', function () {
                 var urls = itemFiles
@@ -110,7 +107,6 @@
             });
         }
 
-        /* ---------------- 3. Rating & Ulasan Desainer (Submit Nyata ke MySQL) ---------------- */
         function gambarBintang(jumlah) {
             bintangBtns.forEach(function (btn) {
                 var val = Number(btn.getAttribute('data-nilai-bintang'));

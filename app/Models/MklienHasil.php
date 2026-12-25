@@ -6,10 +6,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Modul #7 — Meninjau Hasil & Mengajukan Revisi (Role Klien: S4-3-d, S4-7-a, S4-9-a).
- * Menggunakan Query Builder (DB::table) sepenuhnya tanpa Eloquent ORM.
- */
 class MklienHasil
 {
     private function tabelTersedia(string $namaTabel): bool
@@ -21,37 +17,6 @@ class MklienHasil
         }
     }
 
-    private function formatTanggal(?string $tanggal): string
-    {
-        if (!$tanggal) {
-            return '-';
-        }
-        try {
-            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            $c = Carbon::parse($tanggal);
-            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y');
-        } catch (\Throwable $e) {
-            return $tanggal;
-        }
-    }
-
-    private function formatWaktu(?string $waktu): string
-    {
-        if (!$waktu) {
-            return '-';
-        }
-        try {
-            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            $c = Carbon::parse($waktu);
-            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y') . ', ' . $c->format('H:i') . ' WIB';
-        } catch (\Throwable $e) {
-            return $waktu;
-        }
-    }
-
-    /**
-     * Ekstrak daftar path file dari nilai kolom file_hasil_final (bisa 1 path string atau JSON array).
-     */
     public function uraiDaftarFile(?string $nilai): array
     {
         if (!$nilai || trim($nilai) === '') {
@@ -69,9 +34,6 @@ class MklienHasil
         return [$trimmed];
     }
 
-    /**
-     * Deteksi tipe media untuk pratinjau UI (image / 3d / file).
-     */
     private function deteksiTipeMedia(string $path): string
     {
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
@@ -84,9 +46,6 @@ class MklienHasil
         return 'file';
     }
 
-    /**
-     * Ambil daftar seluruh pesanan milik klien login untuk navigasi/pilihan tinjau hasil.
-     */
     public function ambilDaftarPesananKlien(int $idKlien): array
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -149,7 +108,7 @@ class MklienHasil
                     'nama_proyek'     => $row->nama_proyek,
                     'desainer'        => $row->nama_desainer ?: 'Belum Ditugaskan',
                     'status'          => $row->status_pengerjaan ?: 'Antrean',
-                    'deadline'        => $this->formatTanggal($row->deadline),
+                    'deadline'        => formatTanggalIndo($row->deadline),
                     'kuota_revisi'    => $kuotaTotal,
                     'revisi_terpakai' => $terpakai,
                     'sisa_kuota'      => $sisa,
@@ -162,9 +121,6 @@ class MklienHasil
         }
     }
 
-    /**
-     * Ambil baris mentah pesanan milik klien untuk verifikasi kepemilikan.
-     */
     public function cariMilikKlien(int $idKlien, int $idPesanan): ?object
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -177,9 +133,6 @@ class MklienHasil
             ->first();
     }
 
-    /**
-     * Ambil detail lengkap 1 pesanan milik klien beserta file hasil dari Proses #6 & riwayat status.
-     */
     public function ambilDetailPesananKlien(int $idKlien, int $idPesanan): ?array
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -211,13 +164,12 @@ class MklienHasil
                 ->orderBy('id', 'desc')
                 ->get()
                 ->map(fn ($r) => [
-                    'waktu'  => $this->formatWaktu($r->created_at),
+                    'waktu'  => formatWaktuIndo($r->created_at),
                     'status' => (string) $r->status,
                     'ket'    => (string) ($r->keterangan ?? '-'),
                 ])->all();
         }
 
-        // Susun daftar media pratinjau nyata dari file_hasil_revisi (Proses #8), file_hasil_awal & file_hasil_final (Proses #6)
         $media = [];
         $fileRevisi = trim((string) ($row->file_hasil_revisi ?? ''));
         if ($fileRevisi !== '') {
@@ -275,8 +227,8 @@ class MklienHasil
             'desainer'             => $row->nama_desainer ?: 'Belum Ditugaskan',
             'status'               => $row->status_pengerjaan ?: 'Antrean',
             'status_bayar'         => $row->status_bayar,
-            'diunggah'             => $this->formatWaktu($row->updated_at),
-            'deadline'             => $this->formatTanggal($row->deadline),
+            'diunggah'             => formatWaktuIndo($row->updated_at),
+            'deadline'             => formatTanggalIndo($row->deadline),
             'kuota_total'          => $kuotaTotal,
             'revisi_terpakai'      => $revisiTerpakai,
             'kuota'                => $sisaKuota,
@@ -289,9 +241,6 @@ class MklienHasil
         ];
     }
 
-    /**
-     * Ambil path file terbaik untuk diunduh klien (prioritas file_hasil_final, lalu file_hasil_awal).
-     */
     public function ambilPathFileUnduh(int $idKlien, int $idPesanan): ?string
     {
         $pesanan = $this->cariMilikKlien($idKlien, $idPesanan);
@@ -313,9 +262,6 @@ class MklienHasil
         return $fileAwal !== '' ? $fileAwal : null;
     }
 
-    /**
-     * Sinkronkan beban pesanan aktif desainer di tabel kelola_desainer bila tersedia.
-     */
     private function sinkronBebanDesainer(?int $idDesainer): void
     {
         if (!$idDesainer || !$this->tabelTersedia('kelola_desainer') || !$this->tabelTersedia('pesanan')) {
@@ -335,9 +281,6 @@ class MklienHasil
             ]);
     }
 
-    /**
-     * S4-3-d: Klien menyetujui hasil pekerjaan -> status Selesai, waktu_selesai tercatat, + log riwayat.
-     */
     public function setujuiHasil(int $idKlien, int $idPesanan): ?string
     {
         $pesanan = $this->cariMilikKlien($idKlien, $idPesanan);
@@ -375,9 +318,6 @@ class MklienHasil
         return $pesanan->no_pesanan;
     }
 
-    /**
-     * S4-7-a: Klien mengajukan revisi -> simpan catatan & lampiran, revisi_terpakai +1, status -> Revisi.
-     */
     public function ajukanRevisi(int $idKlien, int $idPesanan, string $catatanPerbaikan, ?string $pathLampiran = null): ?array
     {
         $pesanan = $this->cariMilikKlien($idKlien, $idPesanan);
@@ -439,9 +379,6 @@ class MklienHasil
         ];
     }
 
-    /**
-     * S4-9-a: Tambah kuota revisi pesanan + catat pembayaran top-up & log riwayat.
-     */
     public function tambahKuotaRevisi(
         int $idKlien,
         int $idPesanan,

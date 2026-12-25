@@ -1,15 +1,6 @@
-/* ==========================================================================
-   Viz3D — Panel Admin (Wireframe 1, Vanilla JS)
-   1. S2-2-a & S2-2-b : Kelola Katalog Layanan (Tambah, Ubah, Hapus, Cari, Filter)
-   2. S2-2-c & S2-2-d : Kelola Portofolio (Cari, Filter Desainer/Kategori/Urutan, Hapus + Alasan)
-   3. S2-3-a & S2-3-b : Kelola Chatbot (Toggle Aktif/Nonaktif + CRUD Data Tanya Jawab)
-   4. S2-7-b          : Verifikasi Pendaftaran Desainer Freelance (Tinjau, Komisi, Setujui/Tolak)
-   5. S2-7-d          : Kelola Akun Desainer (Nonaktifkan/Aktifkan dengan cek Pesanan Aktif)
-   ========================================================================== */
 (function () {
     'use strict';
 
-    /* ---------------- Utilitas Umum ---------------- */
     function escapeHtml(teks) {
         const div = document.createElement('div');
         div.textContent = teks ?? '';
@@ -78,9 +69,6 @@
         });
     });
 
-    /* ==========================================================================
-       1. KELOLA KATALOG LAYANAN (S2-2-a & S2-2-b)
-       ========================================================================== */
     const halLayanan = document.getElementById('halamanAdminLayanan');
     if (halLayanan) {
         const tbody = document.getElementById('tbodyLayananAdmin');
@@ -131,7 +119,6 @@
             bukaDialog(modalTambah);
         });
 
-        // Submit nyata POST ke CadminLayanan@store (hanya cegah jika input kosong/tidak valid)
         formTambah.addEventListener('submit', (e) => {
             if (!validasiFormLayanan(formTambah)) {
                 e.preventDefault();
@@ -185,7 +172,6 @@
             }
         });
 
-        // Submit nyata PUT ke CadminLayanan@update
         formUbah.addEventListener('submit', (e) => {
             if (!validasiFormLayanan(formUbah)) {
                 e.preventDefault();
@@ -195,9 +181,6 @@
         });
     }
 
-    /* ==========================================================================
-       2. KELOLA PORTOFOLIO (S2-2-c & S2-2-d)
-       ========================================================================== */
     const halPorto = document.getElementById('halamanAdminPortofolio');
     if (halPorto) {
         const galeri = document.getElementById('galeriPortoAdmin');
@@ -261,7 +244,6 @@
             bukaDialog(modalHapus);
         });
 
-        // Submit nyata DELETE ke CadminPorto@destroy
         formHapus.addEventListener('submit', (e) => {
             if (!kartuDihapus) {
                 e.preventDefault();
@@ -273,9 +255,6 @@
         });
     }
 
-    /* ==========================================================================
-       3. KELOLA CHATBOT (S2-3-a & S2-3-b)
-       ========================================================================== */
     const halChatbot = document.getElementById('halamanAdminChatbot');
     if (halChatbot) {
         const badgeStatus = document.getElementById('badgeStatusChatbot');
@@ -295,7 +274,6 @@
         const formUbah = document.getElementById('form-chatbot-ubah');
         const formHapusFaq = document.getElementById('formHapusFaqAdmin');
 
-        // S2-3-b: Toggle Status Aktif / Nonaktif Chatbot -> submit nyata PUT ke CadminBot@toggleStatus
         btnToggleStatus.addEventListener('click', () => {
             const sedangAktif = badgeStatus.dataset.aktif === '1';
             const aksiTeks = sedangAktif ? 'Nonaktifkan' : 'Aktifkan';
@@ -344,7 +322,6 @@
             bukaDialog(modalTambah);
         });
 
-        // Submit nyata POST ke CadminBot@store
         formTambah.addEventListener('submit', (e) => {
             const jawaban = formTambah.elements.jawaban.value.trim();
             if (!jawaban) {
@@ -393,7 +370,6 @@
             }
         });
 
-        // Submit nyata PUT ke CadminBot@update
         formUbah.addEventListener('submit', (e) => {
             const jawaban = formUbah.elements.jawaban.value.trim();
             if (!jawaban) {
@@ -404,9 +380,6 @@
         });
     }
 
-    /* ==========================================================================
-       4. VERIFIKASI PENDAFTARAN DESAINER FREELANCE (S2-7-b)
-       ========================================================================== */
     const halVerif = document.getElementById('halamanAdminVerifikasi');
     if (halVerif) {
         const tbody = document.getElementById('tbodyVerifikasiAdmin');
@@ -488,7 +461,6 @@
             bukaDialog(modalTinjau);
         });
 
-        // Setujui Akun Desainer Freelance -> submit nyata PUT ke CadminVerifikasi@setujui
         formTinjau.addEventListener('submit', (e) => {
             const komisi = Number(document.getElementById('tinjauKomisi').value);
             if (!komisi || komisi < 10 || komisi > 95) {
@@ -498,7 +470,6 @@
             }
         });
 
-        // Tolak Pendaftaran Desainer Freelance -> submit nyata PUT ke CadminVerifikasi@tolak
         document.getElementById('btnTolakDesainer').addEventListener('click', () => {
             if (!barisDitinjau || !formTolak) return;
             const nama = barisDitinjau.dataset.nama;
@@ -529,9 +500,6 @@
         });
     }
 
-    /* ==========================================================================
-       5. KELOLA AKUN DESAINER (S2-7-d)
-       ========================================================================== */
     const halAkun = document.getElementById('halamanAdminAkunDesainer');
     if (halAkun) {
         const tbody = document.getElementById('tbodyAkunDesainerAdmin');
@@ -566,7 +534,6 @@
             const pesananAktif = Number(tr.dataset.pesanan) || 0;
             const sedangAktif = tr.dataset.aktif === '1';
 
-            // Aturan S2-7.7d: Tolak penonaktifan jika desainer masih memiliki pesanan aktif
             if (sedangAktif && pesananAktif > 0) {
                 notifPeringatan(
                     'Tidak Dapat Dinonaktifkan',
@@ -575,7 +542,6 @@
                 return;
             }
 
-            // Popup Konfirmasi Nonaktifkan Akun Desainer sesuai Wireframe 1 Bawah Kiri
             Swal.fire({
                 title: sedangAktif ? 'Nonaktifkan Akun Desainer' : 'Aktifkan Kembali Akun Desainer',
                 text: sedangAktif

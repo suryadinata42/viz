@@ -7,10 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Controller Modul #3 — Viz3D Assistant (ChatBot Layanan & Rekomendasi Paket)
- * - S5-2-a / S4-4-a : Bertanya ke ChatBot (Gemini API terkunci ke docs/chatbot-rules.md + DB Admin)
- */
 class Cassistant extends Controller
 {
     public function index(Request $request)
@@ -29,7 +25,6 @@ class Cassistant extends Controller
     {
         $massistant = new Massistant();
 
-        // 1. Cek status operasional ChatBot di database sebelum memproses pesan
         if (!$massistant->statusOperasional()) {
             return response()->json([
                 'aktif'       => false,
@@ -48,7 +43,6 @@ class Cassistant extends Controller
         $pesan = trim($validated['pesan']);
         $cakupan = $validated['cakupan'] ?? 'Semua Layanan';
 
-        // 2. Panggil Google AI Studio (Gemini API) jika GEMINI_API_KEY tersedia
         $apiKey = trim((string) (config('services.gemini.key') ?: env('GEMINI_API_KEY', '')));
         $model = trim((string) (config('services.gemini.model') ?: env('GEMINI_MODEL', 'gemini-2.5-flash'))) ?: 'gemini-2.5-flash';
 
@@ -119,7 +113,6 @@ class Cassistant extends Controller
             }
         }
 
-        // 3. Fallback otomatis ke pencocokan kata kunci lokal (termasuk sapaan ramah) bila API offline / gagal
         $hasilFallback = $massistant->prosesPertanyaan($pesan, $cakupan);
 
         return response()->json($hasilFallback);

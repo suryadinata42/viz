@@ -29,7 +29,6 @@
      data-url-refund="{{ url('/admin/komplain/__ID__/refund') }}"
      data-url-reassign="{{ url('/admin/komplain/__ID__/reassign') }}">
 
-    {{-- Header Halaman sesuai Wireframe 11 --}}
     <div class="ad-judul-halaman">
         <div>
             <h1>KELOLA Komplain</h1>
@@ -48,7 +47,6 @@
         </div>
     @endif
 
-    {{-- ===== 5 Kartu Ringkasan Status sesuai Wireframe 11 ===== --}}
     <div class="ad-stat-grid lima" id="kartuFilterStatusKomplain" role="group" aria-label="Filter Status Komplain">
         <button type="button" class="ad-stat" data-filter-status="Semua" aria-pressed="true">
             <span class="ik"><i class="fa-solid fa-layer-group"></i></span>
@@ -91,7 +89,6 @@
         </button>
     </div>
 
-    {{-- ===== Kartu Tabel Kelola Komplain sesuai Wireframe 11 ===== --}}
     <section class="ad-kartu" aria-label="Daftar Komplain Masuk">
         <div class="ad-toolbar">
             <div class="ad-cari">
@@ -117,6 +114,7 @@
             <table class="ad-tabel" id="tabelKomplainAdmin">
                 <thead>
                     <tr>
+                        <th>No</th>
                         <th>No. Tiket</th>
                         <th>No. Pesanan</th>
                         <th>Tanggal</th>
@@ -143,6 +141,7 @@
                             data-status="{{ $item['status_komplain'] }}"
                             data-kategori="{{ $item['kategori_komplain'] }}"
                             data-pencarian="{{ $teksCari }}">
+                            <td class="angka" data-label="No">{{ $loop->iteration }}</td>
                             <td data-label="No. Tiket">
                                 <strong>{{ $item['no_tiket'] }}</strong>
                             </td>
@@ -192,7 +191,6 @@
         </div>
     </section>
 
-    {{-- ==================== MODAL 1: TINJAU KOMPLAIN (No. Tiket) — Wireframe 11 ==================== --}}
     <dialog class="ad-dlg" id="dlgTinjauKomplain" style="width:min(620px,calc(100vw - 2rem));" aria-labelledby="judulDlgTinjauKomplain">
         <div class="ad-dlg-head">
             <h2 id="judulDlgTinjauKomplain">TINJAU KOMPLAIN (No. Tiket)</h2>
@@ -267,7 +265,6 @@
         </form>
     </dialog>
 
-    {{-- ==================== MODAL 2: PROSES REFUND (No. Tiket) — Wireframe 11 (S2-5-c) ==================== --}}
     <dialog class="ad-dlg" id="dlgProsesRefund" style="width:min(480px,calc(100vw - 2rem));" aria-labelledby="judulDlgProsesRefund">
         <div class="ad-dlg-head">
             <h2 id="judulDlgProsesRefund">PROSES REFUND (No. Tiket)</h2>
@@ -313,7 +310,6 @@
         </form>
     </dialog>
 
-    {{-- ==================== MODAL 3: ALIHKAN PROYEK RE-ASSIGN (No. Tiket) — Wireframe 11 (S2-5-d) ==================== --}}
     <dialog class="ad-dlg" id="dlgReassignKomplain" style="width:min(480px,calc(100vw - 2rem));" aria-labelledby="judulDlgReassign">
         <div class="ad-dlg-head">
             <h2 id="judulDlgReassign">ALIHKAN PROYEK RE-ASSIGN (No. Tiket)</h2>
@@ -357,7 +353,6 @@
         </form>
     </dialog>
 
-    {{-- ==================== MODAL 4: KONFIRMASI PENANGANAN KOMPLAIN — Wireframe 11 Kanan Atas ==================== --}}
     <dialog class="ad-dlg" id="dlgKonfirmasiPenanganan" style="width:min(420px,calc(100vw - 2rem));" aria-labelledby="judulDlgKonfPenanganan">
         <div class="ad-dlg-head" style="border-bottom:0;padding-bottom:0;">
             <span></span>

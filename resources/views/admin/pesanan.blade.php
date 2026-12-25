@@ -2,13 +2,6 @@
 
 @section('judul', 'Kelola Pesanan')
 
-@php
-    // Data Pesanan Masuk & Penugasan Desainer (S2-1-a, S2-1-d, S2-4-a, S2-4-c)
-    $daftarDesainerTersedia = $daftarDesainerTersedia ?? [];
-    $daftarPesananAdmin = $daftarPesananAdmin ?? [];
-    $filterAktif = request()->filled('cari') || request()->filled('kategori') || request()->filled('status') || request()->filled('dari') || request()->filled('sampai');
-@endphp
-
 @section('konten')
 <div id="halamanAdminPesanan"
      data-desainer='@json($daftarDesainerTersedia)'
@@ -17,7 +10,6 @@
      data-url-pembayaran="{{ url('/admin/pesanan/__ID__/pembayaran') }}"
      data-url-batal="{{ url('/admin/pesanan/__ID__/batal') }}">
 
-    {{-- Header Halaman sesuai Wireframe 5 --}}
     <div class="ad-judul-halaman">
         <div>
             <h1>KELOLA Pesanan</h1>
@@ -25,7 +17,6 @@
         </div>
     </div>
 
-    {{-- ===== 5 Kartu Ringkasan Status sesuai Wireframe 5 ===== --}}
     <div class="ad-stat-grid lima" id="kartuFilterStatusPesanan" role="group" aria-label="Filter Status Pesanan">
         <button type="button" class="ad-stat" data-filter-status="Semua" aria-pressed="true">
             <span class="ik"><i class="fa-solid fa-layer-group"></i></span>
@@ -68,7 +59,6 @@
         </button>
     </div>
 
-    {{-- ===== Kartu Tabel Kelola Pesanan sesuai Wireframe 5 (Filter Server-Side GET) ===== --}}
     <section class="ad-kartu" aria-label="Daftar Pesanan Klien">
         <form method="GET" action="{{ route('admin.pesanan') }}" class="ad-toolbar">
             <div class="ad-cari">
@@ -110,6 +100,7 @@
             <table class="ad-tabel" id="tabelPesananAdmin">
                 <thead>
                     <tr>
+                        <th>No</th>
                         <th>No. Pesanan</th>
                         <th>Klien</th>
                         <th>Layanan</th>
@@ -142,6 +133,7 @@
                             data-referensi-url="{{ !empty($p['referensi_path']) ? asset($p['referensi_path']) : '' }}"
                             data-link-referensi="{{ $p['link_referensi'] ?? '' }}"
                             data-riwayat='@json($p['riwayat'])'>
+                            <td class="angka" data-label="No">{{ $loop->iteration }}</td>
                             <td class="mono" data-label="No. Pesanan">
                                 <strong>{{ $p['no_pesanan'] }}</strong>
                             </td>
@@ -191,7 +183,6 @@
         </div>
     </section>
 
-    {{-- ==================== MODAL 1: DETAIL PESANAN (No. Pesanan) sesuai Wireframe 5 ==================== --}}
     <dialog class="ad-dlg" id="modalDetailPesanan" aria-labelledby="judulDetailPesanan">
         <div class="ad-dlg-bungkus">
             <div class="ad-dlg-kepala">
@@ -278,7 +269,6 @@
         </div>
     </dialog>
 
-    {{-- Form tersembunyi untuk Verifikasi Pembayaran & Pembatalan/Refund ke MySQL --}}
     <form id="formVerifikasiBayarAdmin" action="#" method="POST" hidden>
         @csrf
         @method('PUT')
@@ -293,7 +283,6 @@
         <input type="hidden" name="refund" id="inputRefundAdmin" value="0">
     </form>
 
-    {{-- ==================== MODAL 2: UBAH RIWAYAT / STATUS (S2-4-a) sesuai Wireframe 5 ==================== --}}
     <dialog class="ad-dlg kecil" id="modalUbahRiwayat" aria-labelledby="judulUbahRiwayat">
         <form id="formUbahRiwayat" action="#" method="POST" novalidate>
             @csrf
@@ -339,7 +328,6 @@
         </form>
     </dialog>
 
-    {{-- ==================== MODAL 3: TUGASKAN / UBAH PENUGASAN (S2-1-d) sesuai Wireframe 5 ==================== --}}
     <dialog class="ad-dlg kecil" id="modalTugaskanDesainer" aria-labelledby="judulTugaskanDesainer">
         <form id="formTugaskanDesainer" action="#" method="POST" novalidate>
             @csrf

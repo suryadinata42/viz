@@ -1,10 +1,3 @@
-/* ==========================================================================
-   Viz3D — Modul #5: Mengelola Pesanan Admin (Terhubung 100% ke Database MySQL)
-   - S2-1-a : Melihat Pesanan Baru (Kartu Antrean/Baru, cari, filter, Detail)
-   - S2-1-d : Mengubah Penugasan & Menugaskan Pesanan Antrean -> PUT /admin/pesanan/{id}/tugaskan
-   - S2-4-a : Memperbarui Status Pesanan -> PUT /admin/pesanan/{id}/status
-   - S2-4-c : Memantau Status, Verifikasi Pembayaran, & Pembatalan/Refund
-   ========================================================================== */
 (function () {
     'use strict';
 
@@ -46,7 +39,6 @@
     let statusFilterAktif = 'Semua';
     let barisAktif = null;
 
-    /* ---------------- Utilitas ---------------- */
     function escapeHtml(teks) {
         const div = document.createElement('div');
         div.textContent = teks ?? '';
@@ -78,7 +70,6 @@
         });
     });
 
-    /* ---------------- 1. Hitung 5 Kartu Ringkasan & Saring Tabel (S2-1-a & S2-4-c) ---------------- */
     function hitungKartuStatus() {
         const baris = [...tbody.querySelectorAll('tr')];
         const hitung = {
@@ -141,7 +132,6 @@
     inputCari.addEventListener('input', saringPesanan);
     selectKat.addEventListener('change', saringPesanan);
 
-    /* ---------------- 2. Modal DETAIL PESANAN (No. Pesanan) ---------------- */
     function renderDetailPesanan(tr) {
         const d = tr.dataset;
         const riwayat = JSON.parse(d.riwayat || '[]');
@@ -156,7 +146,6 @@
         document.getElementById('detDeskripsi').textContent = d.deskripsi || '-';
         document.getElementById('detReferensi').textContent = d.referensi || 'Tidak ada file referensi';
 
-        // Tautan file & link referensi nyata
         if (btnUnduhRef) {
             if (d.referensiUrl) {
                 btnUnduhRef.href = d.referensiUrl;
@@ -176,13 +165,11 @@
             }
         }
 
-        // Tampilkan tombol verifikasi pembayaran bila belum Lunas dan belum Batal
         if (aksiVerifikasiBayar) {
             const belumLunas = d.bayarRaw !== 'Lunas' && d.bayarRaw !== 'Refund' && d.status !== 'Batal';
             aksiVerifikasiBayar.hidden = !belumLunas;
         }
 
-        // Tampilkan tombol batalkan / refund bila pesanan belum Selesai & belum Batal
         if (btnBatalkanPesanan) {
             const bisaBatal = d.status !== 'Selesai' && d.status !== 'Batal';
             btnBatalkanPesanan.hidden = !bisaBatal;
@@ -211,7 +198,6 @@
         bukaDialog(modalDetail);
     });
 
-    /* ---------------- 3. Sub-Modal Ubah Riwayat / Status (S2-4-a -> MySQL) ---------------- */
     document.getElementById('btnBukaUbahRiwayat')?.addEventListener('click', () => {
         if (!barisAktif) return;
         const id = barisAktif.dataset.id;
@@ -240,7 +226,6 @@
         }
     });
 
-    /* ---------------- 4. Sub-Modal TUGASKAN / UBAH PENUGASAN (S2-1-d -> MySQL) ---------------- */
     document.getElementById('btnBukaTugaskan')?.addEventListener('click', () => {
         if (!barisAktif) return;
         const d = barisAktif.dataset;
@@ -282,7 +267,6 @@
         }
     });
 
-    /* ---------------- 5. Verifikasi Pembayaran (Konfirmasi Lunas / Tolak -> MySQL) ---------------- */
     function prosesVerifikasiBayar(aksi) {
         if (!barisAktif || !formVerifBayar) return;
         const d = barisAktif.dataset;
@@ -313,7 +297,6 @@
     document.getElementById('btnKonfirmasiLunas')?.addEventListener('click', () => prosesVerifikasiBayar('lunas'));
     document.getElementById('btnTolakBayar')?.addEventListener('click', () => prosesVerifikasiBayar('tolak'));
 
-    /* ---------------- 6. Pembatalan / Refund Pesanan (-> MySQL) ---------------- */
     btnBatalkanPesanan?.addEventListener('click', () => {
         if (!barisAktif || !formBatalPesanan) return;
         const d = barisAktif.dataset;
@@ -342,7 +325,6 @@
         });
     });
 
-    // Inisialisasi awal
     hitungKartuStatus();
     saringPesanan();
 })();

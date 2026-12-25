@@ -36,7 +36,6 @@
 @section('konten')
 <div id="halamanAdminVerifikasi">
 
-    {{-- Header Halaman sesuai Wireframe 1 Tengah Kanan --}}
     <div class="ad-judul-halaman">
         <div>
             <h1>KELOLA VERIFIKASI PENDAFTARAN DESAINER FREELANCE</h1>
@@ -106,14 +105,12 @@
         </div>
     </section>
 
-    {{-- Form Tersembunyi untuk Tolak Pengajuan Desainer (PUT) --}}
     <form id="formTolakDesainerAdmin" action="" method="POST" style="display:none;">
         @csrf
         @method('PUT')
         <input type="hidden" name="alasan" id="inputAlasanTolakDesainer" value="">
     </form>
 
-    {{-- ===== Modal TINJAU DESAINER sesuai Wireframe 1 Tengah Kanan ===== --}}
     <dialog class="ad-dlg" id="modalTinjauDesainer" aria-labelledby="judulTinjauDesainer">
         <form id="formTinjauDesainer" action="" method="POST" novalidate>
             @csrf
@@ -126,7 +123,6 @@
             </div>
 
             <div class="ad-dlg-isi">
-                {{-- Nama & No Telpon / No Wa --}}
                 <div class="ad-dua">
                     <div class="ad-field">
                         <label for="tinjauNama">Nama</label>
@@ -138,13 +134,11 @@
                     </div>
                 </div>
 
-                {{-- Email --}}
                 <div class="ad-field">
                     <label for="tinjauEmail">Email</label>
                     <input type="text" id="tinjauEmail" readonly>
                 </div>
 
-                {{-- Spesialisasi (2 kotak sesuai Wireframe 1) --}}
                 <div class="ad-field">
                     <span class="ad-lbl">Spesialisasi</span>
                     <div class="ad-pilihan-dua" id="tinjauSpesialisasi">
@@ -159,13 +153,11 @@
                     </div>
                 </div>
 
-                {{-- Sampel CV / Portofolio (3 Kotak Pratinjau + Ikon Unduh sesuai Wireframe 1) --}}
                 <div class="ad-field">
                     <span class="ad-lbl">Sampel CV / Portofolio</span>
                     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.65rem;" id="wadahSampelTinjau"></div>
                 </div>
 
-                {{-- Persentase Bagi Hasil / Komisi Desainer (%) --}}
                 <div class="ad-field" style="margin-bottom:0;">
                     <label for="tinjauKomisi">Persentase Bagi Hasil / Komisi Desainer (%) :</label>
                     <div class="ad-awalan">

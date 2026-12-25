@@ -6,9 +6,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Kelola Akun Desainer (S2-7-d) — 100% Query Builder (Tanpa Eloquent ORM).
- */
 class MadminKelolaDesainer
 {
     public const STATUS_AKTIF    = 'Aktif';
@@ -16,9 +13,6 @@ class MadminKelolaDesainer
 
     private string $tabel = 'kelola_desainer';
 
-    /**
-     * Cek ketersediaan tabel secara aman.
-     */
     public function tabelTersedia(string $namaTabel = 'kelola_desainer'): bool
     {
         try {
@@ -28,9 +22,6 @@ class MadminKelolaDesainer
         }
     }
 
-    /**
-     * Ambil seluruh data akun desainer beserta jumlah pesanan aktif aktual.
-     */
     public function ambilSemua(?string $cari = null): Collection
     {
         if (!$this->tabelTersedia($this->tabel)) {
@@ -50,7 +41,6 @@ class MadminKelolaDesainer
 
         $daftar = $query->orderBy('nama', 'asc')->get();
 
-        // Hitung jumlah pesanan aktif aktual dari tabel pesanan (bila tersedia)
         $pesananAktifPerUser = [];
         if ($this->tabelTersedia('pesanan')) {
             $barisPesanan = DB::table('pesanan')
@@ -77,9 +67,6 @@ class MadminKelolaDesainer
         });
     }
 
-    /**
-     * Cari satu baris akun desainer berdasarkan ID kelola_desainer.
-     */
     public function cariById(int $id): ?object
     {
         if (!$this->tabelTersedia($this->tabel)) {
@@ -89,9 +76,6 @@ class MadminKelolaDesainer
         return DB::table($this->tabel)->where('id', $id)->first();
     }
 
-    /**
-     * Hitung jumlah pesanan aktif milik desainer (aturan S2-7.7d).
-     */
     public function hitungPesananAktif(object $desainer): int
     {
         $idUser = $desainer->id_user ? (int) $desainer->id_user : null;
@@ -120,10 +104,6 @@ class MadminKelolaDesainer
         return (int) ($desainer->pesanan_aktif ?? 0);
     }
 
-    /**
-     * Ubah status akun desainer (Aktif <-> Nonaktif) secara konsisten
-     * pada tabel kelola_desainer DAN tabel users.
-     */
     public function ubahStatusAkun(int $id, bool $akanNonaktif, ?string $alasan = null): ?object
     {
         $desainer = $this->cariById($id);
@@ -137,7 +117,6 @@ class MadminKelolaDesainer
         DB::transaction(function () use ($desainer, $akanNonaktif, $statusBaru, $alasan, $sekarang) {
             $idUserTarget = $desainer->id_user ? (int) $desainer->id_user : null;
 
-            // Jika id_user belum tertaut, cari user berdasarkan email (case-insensitive)
             if ($idUserTarget === null && !empty($desainer->email) && $this->tabelTersedia('users')) {
                 $userCocok = DB::table('users')
                     ->select('id')
@@ -185,10 +164,6 @@ class MadminKelolaDesainer
         return $this->cariById($id);
     }
 
-    /**
-     * Periksa secara live di database apakah akun desainer berstatus Nonaktif
-     * pada tabel users maupun tabel kelola_desainer.
-     */
     public static function apakahDesainerNonaktif(int $idUser, ?string $email = null): bool
     {
         try {
@@ -227,9 +202,6 @@ class MadminKelolaDesainer
         return false;
     }
 
-    /**
-     * Ambil status akun live dari tabel users (dan kelola_desainer bila ada).
-     */
     public static function ambilStatusAkunLive(int $idUser, ?string $email = null): ?string
     {
         if (self::apakahDesainerNonaktif($idUser, $email)) {

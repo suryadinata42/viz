@@ -22,7 +22,6 @@
       data-pra-pilih="{{ $pesananPraPilih ?? '' }}"
       data-buka-modal-error="{{ $errors->any() ? '1' : '0' }}">
 
-    {{-- Navigasi Atas sesuai Wireframe 10 --}}
     <div class="km-top-nav">
         <a href="{{ route('publik.beranda') }}" class="btn-batal" style="min-height:36px;font-size:.86rem;">
             <i class="fa-solid fa-arrow-left"></i>
@@ -30,7 +29,6 @@
         </a>
     </div>
 
-    {{-- Banner Notifikasi Komplain Dikirim sesuai Wireframe 10 Kanan Atas --}}
     @if (!empty($komplainSukses))
         <div class="km-banner-sukses" id="bannerKomplainDikirim" role="status" aria-live="polite">
             <span class="km-banner-ik"><i class="fa-solid fa-check"></i></span>
@@ -47,7 +45,6 @@
         </div>
     @endif
 
-    {{-- Header Halaman: KOMPLAIN SAYA + Tombol Ajukan Komplain (Wireframe 10) --}}
     <div class="km-head">
         <div>
             <h1>KOMPLAIN SAYA</h1>
@@ -61,7 +58,6 @@
         </button>
     </div>
 
-    {{-- Kartu Daftar Komplain (Wireframe 10) --}}
     <section class="km-kartu" aria-label="Daftar Tiket Komplain Saya">
         <div class="km-toolbar">
             <div class="km-cari">
@@ -156,7 +152,6 @@
         </div>
     </section>
 
-    {{-- ==================== MODAL 1: PENGAJUAN KOMPLAIN (NO. PESANAN) — Wireframe 10 Kanan Bawah ==================== --}}
     <dialog class="dlg-publik km-dlg-form" id="dlgAjukanKomplain" aria-labelledby="judulDlgAjukanKomplain">
         <div class="dlg-publik__head">
             <h3 id="judulDlgAjukanKomplain">PENGAJUAN KOMPLAIN (<span id="labelNoPesananModal">NO. PESANAN</span>)</h3>
@@ -247,7 +242,6 @@
         </form>
     </dialog>
 
-    {{-- ==================== MODAL 2: KONFIRMASI KIRIM KOMPLAIN — Wireframe 10 Kanan Tengah ==================== --}}
     <dialog class="dlg-publik" id="dlgKonfirmasiKomplain" style="width:min(420px,calc(100vw - 2rem));" aria-labelledby="judulDlgKonfKomplain">
         <div class="dlg-publik__head" style="border-bottom:0;padding-bottom:0;">
             <span></span>
@@ -273,7 +267,6 @@
         </div>
     </dialog>
 
-    {{-- ==================== MODAL 3: PREVIEW BUKTI SEBELUM KIRIM ==================== --}}
     <dialog class="dlg-publik" id="dlgPreviewBukti" style="width:min(640px,calc(100vw - 2rem));" aria-labelledby="judulDlgPreviewBukti">
         <div class="dlg-publik__head">
             <h3 id="judulDlgPreviewBukti">Pratinjau Bukti Pendukung</h3>
@@ -287,7 +280,6 @@
         </div>
     </dialog>
 
-    {{-- ==================== MODAL 4: DETAIL KOMPLAIN & TANGGAPAN ADMIN ==================== --}}
     <dialog class="dlg-publik" id="dlgDetailKomplain" style="width:min(600px,calc(100vw - 2rem));" aria-labelledby="judulDlgDetailKomplain">
         <div class="dlg-publik__head">
             <h3 id="judulDlgDetailKomplain">Detail Komplain</h3>

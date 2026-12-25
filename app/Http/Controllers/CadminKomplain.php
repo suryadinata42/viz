@@ -5,20 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\MadminKomplain;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 
-/**
- * Controller Modul #11: Mengelola / Menindaklanjuti Komplain (Role Admin)
- * - S2-5-a : Melihat Daftar Komplain, Kartu Status, Pencarian, & Filter Kategori
- * - S2-5-b : Menanggapi & Memperbarui Status Komplain (Diproses / Ditolak / Selesai)
- * - S2-5-c : Melakukan Proses Refund
- * - S2-5-d : Melakukan Re-assign Proyek ke Desainer Pengganti
- */
 class CadminKomplain extends Controller
 {
-    /**
-     * S2-5-a: Halaman utama KELOLA Komplain sesuai Wireframe #11.
-     */
     public function index(Request $request)
     {
         $judul = 'Kelola Komplain';
@@ -28,9 +20,64 @@ class CadminKomplain extends Controller
         $status   = $request->filled('status') ? (string) $request->query('status') : null;
         $kategori = $request->filled('kategori') ? (string) $request->query('kategori') : null;
 
-        $ringkasanStatus   = $mkomp->ambilRingkasanStatus();
-        $daftarKomplain    = $mkomp->ambilDaftarKomplain($cari, $status, $kategori);
-        $daftarDesainer    = $mkomp->ambilDesainerAktif();
+        $ringkasanStatus = $mkomp->ambilRingkasanStatus();
+        $daftarKomplain  = [];
+
+        if (Schema::hasTable('komplain')) {
+            $query = DB::table('komplain')
+                ->leftJoin('pesanan', 'komplain.id_pesanan', '=', 'pesanan.id')
+                ->leftJoin('katalog_layanan', 'pesanan.id_layanan', '=', 'katalog_layanan.id')
+                ->leftJoin('users as klien', 'komplain.id_klien', '=', 'klien.id')
+                ->leftJoin('users as desainer', 'komplain.id_desainer', '=', 'desainer.id')
+                ->select(
+                    'komplain.id',
+                    'komplain.no_tiket',
+                    'komplain.id_pesanan',
+                    'komplain.kategori_komplain',
+                    'komplain.deskripsi',
+                    'komplain.bukti_lampiran',
+                    'komplain.status_komplain',
+                    'komplain.tanggapan_admin',
+                    'komplain.tindakan_admin',
+                    'komplain.created_at',
+                    'pesanan.no_pesanan',
+                    'pesanan.nama_proyek',
+                    'pesanan.paket_layanan',
+                    'pesanan.total_harga',
+                    'pesanan.status_pengerjaan',
+                    'katalog_layanan.nama_layanan',
+                    'katalog_layanan.kategori as kategori_layanan',
+                    'klien.name as nama_klien',
+                    'desainer.name as nama_desainer'
+                );
+
+            $mkomp->terapkanFilter($query, $cari, $status, $kategori);
+
+            $daftarKomplain = $query->orderBy('komplain.created_at', 'desc')
+                ->orderBy('komplain.id', 'desc')
+                ->get()
+                ->map(function ($row) {
+                    return [
+                        'id'                => (int) $row->id,
+                        'no_tiket'          => $row->no_tiket,
+                        'id_pesanan'        => (int) $row->id_pesanan,
+                        'no_pesanan'        => $row->no_pesanan ?: '-',
+                        'nama_proyek'       => $row->nama_proyek ?: '-',
+                        'layanan'           => $row->nama_layanan ?: ($row->paket_layanan ?: '-'),
+                        'kategori_layanan'  => $row->kategori_layanan ?: '-',
+                        'klien'             => $row->nama_klien ?: 'Klien Viz3D',
+                        'desainer'          => $row->nama_desainer ?: 'Belum Ditugaskan',
+                        'kategori_komplain' => $row->kategori_komplain ?: 'Ketidaksesuaian Hasil',
+                        'deskripsi'         => $row->deskripsi,
+                        'status_komplain'   => $row->status_komplain ?: MadminKomplain::STATUS_DITERIMA,
+                        'tindakan_admin'    => $row->tindakan_admin,
+                        'total_harga'       => (int) ($row->total_harga ?? 0),
+                        'tanggal'           => tanggalIndo($row->created_at, true),
+                    ];
+                })->all();
+        }
+
+        $daftarDesainer = $mkomp->ambilDesainerAktif();
 
         return view('admin.komplain', compact(
             'judul',
@@ -40,9 +87,6 @@ class CadminKomplain extends Controller
         ));
     }
 
-    /**
-     * Endpoint JSON detail 1 tiket komplain untuk modal TINJAU KOMPLAIN (No. Tiket).
-     */
     public function detail($id)
     {
         $mkomp  = new MadminKomplain();
@@ -61,9 +105,6 @@ class CadminKomplain extends Controller
         ]);
     }
 
-    /**
-     * Mengunduh file bukti lampiran komplain yang diunggah klien.
-     */
     public function downloadBukti($id)
     {
         $mkomp    = new MadminKomplain();
@@ -80,9 +121,6 @@ class CadminKomplain extends Controller
         return response()->download(public_path($komplain->bukti_lampiran), basename($komplain->bukti_lampiran));
     }
 
-    /**
-     * S2-5-b: Simpan tanggapan & ubah status komplain (Diterima / Diproses / Selesai / Ditolak).
-     */
     public function updateStatus(Request $request, $id)
     {
         $validated = $request->validate([
@@ -118,9 +156,6 @@ class CadminKomplain extends Controller
         ]);
     }
 
-    /**
-     * S2-5-c: Simpan keputusan Proses Refund pada komplain.
-     */
     public function prosesRefund(Request $request, $id)
     {
         $validated = $request->validate([
@@ -159,9 +194,6 @@ class CadminKomplain extends Controller
         ]);
     }
 
-    /**
-     * S2-5-d: Alihkan proyek (Re-assign Desainer) ke desainer pengganti aktif.
-     */
     public function reassignDesainer(Request $request, $id)
     {
         $validated = $request->validate([

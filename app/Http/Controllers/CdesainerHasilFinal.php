@@ -7,12 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 
-/**
- * Controller Modul #12 — Mengunggah Hasil Final (Role Desainer: S3-3-b)
- * - Menampilkan daftar pesanan milik desainer yang siap/sudah diunggah hasil finalnya
- * - Validasi & unggah file master tanpa kompresi ke public/uploads/hasil_final/
- * - Endpoint detail JSON & unduh file hasil final terverifikasi kepemilikan
- */
 class CdesainerHasilFinal extends Controller
 {
     private function idDesainerLogin(): int
@@ -20,9 +14,6 @@ class CdesainerHasilFinal extends Controller
         return (int) Auth::id();
     }
 
-    /**
-     * Halaman utama daftar pesanan Hasil Final milik desainer login.
-     */
     public function index(Request $request)
     {
         $judul = 'Hasil Final';
@@ -39,9 +30,6 @@ class CdesainerHasilFinal extends Controller
         return view('desainer.hasil-final', compact('judul', 'profilNav', 'daftarHasilFinal'));
     }
 
-    /**
-     * Endpoint JSON detail 1 pesanan milik desainer (untuk pemuatan dinamis modal).
-     */
     public function detail($id)
     {
         $idDesainer = $this->idDesainerLogin();
@@ -61,9 +49,6 @@ class CdesainerHasilFinal extends Controller
         ]);
     }
 
-    /**
-     * S3-3-b: Simpan / perbarui unggahan file master hasil final ke public/uploads/hasil_final/.
-     */
     public function unggah(Request $request, $id)
     {
         $validated = $request->validate([
@@ -119,7 +104,6 @@ class CdesainerHasilFinal extends Controller
             File::makeDirectory($folderTujuan, 0755, true);
         }
 
-        // Hapus file hasil final lama bila desainer melakukan upload ulang
         foreach ($mfinal->uraiDaftarFile($pesanan->file_hasil_final ?? null) as $fileLama) {
             if ($fileLama !== '' && File::exists(public_path($fileLama))) {
                 File::delete(public_path($fileLama));
@@ -145,9 +129,6 @@ class CdesainerHasilFinal extends Controller
             ]);
     }
 
-    /**
-     * Unduh file hasil final yang sudah terunggah (verifikasi kepemilikan desainer).
-     */
     public function download($id, int $index = 0)
     {
         $idDesainer = $this->idDesainerLogin();

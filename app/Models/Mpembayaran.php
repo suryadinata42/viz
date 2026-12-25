@@ -4,10 +4,6 @@ namespace App\Models;
 
 use Illuminate\Support\Facades\DB;
 
-/**
- * Model Transaksi Pembayaran Pesanan (S4-2-d).
- * Menggunakan Query Builder (DB::table) sepenuhnya tanpa Eloquent ORM.
- */
 class Mpembayaran
 {
     public function simpanTransaksi(array $data): int

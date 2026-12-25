@@ -6,10 +6,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Kelola Chatbot & Status Aktif/Nonaktif (Admin — S2-3-a & S2-3-b).
- * Menggunakan Query Builder (DB::table) sepenuhnya tanpa Eloquent ORM.
- */
 class MadminBot
 {
     private function tabelTersedia(string $namaTabel): bool
@@ -21,9 +17,6 @@ class MadminBot
         }
     }
 
-    /**
-     * Normalisasi nilai status aktif/nonaktif (integer 1/0, boolean, atau string 'Aktif'/'Nonaktif').
-     */
     public static function cekNilaiAktif($nilai): bool
     {
         if (is_bool($nilai)) {
@@ -45,9 +38,6 @@ class MadminBot
         return DB::table('pengaturan_chatbot')->orderBy('id', 'asc')->first();
     }
 
-    /**
-     * S2-3-b: Simpan perubahan status aktif/nonaktif ChatBot secara konsisten menggunakan updateOrInsert.
-     */
     public function toggleStatus(): bool
     {
         if (!$this->tabelTersedia('pengaturan_chatbot')) {

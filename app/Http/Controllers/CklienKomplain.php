@@ -5,13 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\MklienKomplain;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 
-/**
- * Controller Modul #10: Mengajukan Komplain (Role Klien)
- * - S4-7-a : Mengajukan Komplain Pesanan + Unggah Bukti File Pendukung
- * - S4-7-c : Memantau Daftar, Pencarian, Filter Status, & Detail Tanggapan Komplain
- */
 class CklienKomplain extends Controller
 {
     private function idKlienLogin(): int
@@ -19,9 +16,26 @@ class CklienKomplain extends Controller
         return (int) Auth::id();
     }
 
-    /**
-     * Halaman utama KOMPLAIN SAYA sesuai Wireframe #10.
-     */
+    private function kodeKomplain(): string
+    {
+        $awalan = 'KMP-' . date('ym');
+        if (!Schema::hasTable('komplain')) {
+            return $awalan . '0001';
+        }
+
+        $terakhir = DB::table('komplain')
+            ->where('no_tiket', 'like', $awalan . '%')
+            ->orderByDesc('no_tiket')
+            ->value('no_tiket');
+
+        if (empty($terakhir)) {
+            return $awalan . '0001';
+        }
+
+        $nomorBaru = ((int) substr((string) $terakhir, strlen($awalan))) + 1;
+        return $awalan . str_pad((string) $nomorBaru, 4, '0', STR_PAD_LEFT);
+    }
+
     public function index(Request $request)
     {
         $judul   = 'Komplain Saya — Viz3D Studio';
@@ -43,9 +57,6 @@ class CklienKomplain extends Controller
         ));
     }
 
-    /**
-     * S4-7-a: Simpan pengajuan komplain baru ke MySQL (validasi inline di Controller).
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -65,7 +76,6 @@ class CklienKomplain extends Controller
         $idKlien = $this->idKlienLogin();
         $mkomp   = new MklienKomplain();
 
-        // 1. Verifikasi ketat kepemilikan pesanan milik klien login
         $pesanan = $mkomp->cariPesananMilikKlien($idKlien, (int) $validated['id_pesanan']);
         if (!$pesanan) {
             return back()
@@ -79,7 +89,6 @@ class CklienKomplain extends Controller
                 ->withInput();
         }
 
-        // 2. Cegah komplain ganda aktif pada pesanan yang sama
         $komplainAktif = $mkomp->cekKomplainAktifPesanan((int) $pesanan->id);
         if ($komplainAktif) {
             return redirect()->route('klien.komplain')->with('status', [
@@ -89,7 +98,6 @@ class CklienKomplain extends Controller
             ]);
         }
 
-        // 3. Simpan file bukti lampiran ke public/uploads/komplain/ bila diunggah
         $pathBukti = null;
         if ($request->hasFile('bukti_lampiran')) {
             $file = $request->file('bukti_lampiran');
@@ -105,9 +113,9 @@ class CklienKomplain extends Controller
             $pathBukti = 'uploads/komplain/' . $namaFile;
         }
 
-        // 4. Simpan komplain & catat log riwayat_status_pesanan via Query Builder
         $kategori = $validated['kategori_komplain'] ?? 'Ketidaksesuaian Hasil';
         $hasil = $mkomp->simpanKomplain([
+            'no_tiket'          => $this->kodeKomplain(),
             'id_pesanan'        => (int) $pesanan->id,
             'id_klien'          => $idKlien,
             'id_desainer'       => $pesanan->id_desainer,
@@ -129,9 +137,6 @@ class CklienKomplain extends Controller
             ]);
     }
 
-    /**
-     * Endpoint JSON detail 1 komplain milik klien login untuk modal Detail Komplain.
-     */
     public function detail($id)
     {
         $idKlien = $this->idKlienLogin();
@@ -151,9 +156,6 @@ class CklienKomplain extends Controller
         ]);
     }
 
-    /**
-     * Unduh file bukti lampiran komplain secara aman milik klien login.
-     */
     public function downloadBukti($id)
     {
         $idKlien  = $this->idKlienLogin();

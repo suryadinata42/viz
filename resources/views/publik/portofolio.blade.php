@@ -2,7 +2,6 @@
 
 @section('konten')
     <main class="gallery-wrap container" id="halamanPortofolioPublik" data-kategori-awal="{{ $kategoriAwal }}">
-        {{-- Header Portofolio Kami & Tab Filter Kategori sesuai Wireframe 3 --}}
         <div class="gallery-head">
             <div>
                 <h1 class="gallery-title">Portofolio Kami</h1>
@@ -20,7 +19,6 @@
             </div>
         </div>
 
-        {{-- Grid Bento Karya Portofolio (100% dari DB mengelola_portofolio + users aktif) --}}
         @if ($daftarPortofolio->isNotEmpty())
             <div class="bento" id="gridBentoPortofolio">
                 @foreach ($daftarPortofolio as $karya)

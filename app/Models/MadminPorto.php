@@ -7,10 +7,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Mengawasi & Moderasi Portofolio Desainer (Admin — S2-2-c & S2-2-d).
- * Menggunakan Query Builder (DB::table) sepenuhnya tanpa Eloquent ORM.
- */
 class MadminPorto
 {
     private function tabelTersedia(string $namaTabel): bool

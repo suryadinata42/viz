@@ -20,7 +20,6 @@
 @section('konten')
 <div id="halamanAdminAkunDesainer">
 
-    {{-- Header Halaman sesuai Wireframe 1 Bawah Kiri --}}
     <div class="ad-judul-halaman">
         <div>
             <h1>KELOLA Akun Desainer</h1>

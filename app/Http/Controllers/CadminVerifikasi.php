@@ -5,10 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\MadminVerifikasi;
 use Illuminate\Http\Request;
 
-/**
- * Controller Verifikasi Pendaftaran Desainer Freelance (S2-7-b).
- * Menggunakan MadminVerifikasi berbasis Query Builder (DB::table).
- */
 class CadminVerifikasi extends Controller
 {
     public function index(Request $request)

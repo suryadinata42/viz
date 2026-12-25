@@ -21,7 +21,6 @@
       data-url-komplain="{{ !empty($pesananTinjau['id']) ? route('klien.komplain', ['pesanan_id' => $pesananTinjau['id']]) : route('klien.komplain') }}"
       data-paket='@json($paketKuota)'>
 
-    {{-- Navigasi Atas & Judul Halaman sesuai Wireframe 7 --}}
     <div class="th-header" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;">
         <div>
             <a href="{{ route('klien.pesanan.lacak') }}" class="btn-batal" style="min-height:36px;font-size:.86rem;">
@@ -48,7 +47,6 @@
     </div>
 
     @if (!$pesananTinjau)
-        {{-- Kondisi Klien Belum Memiliki Pesanan di Database --}}
         <section class="th-card mt-3">
             <div class="th-card__body text-center py-5">
                 <i class="fa-regular fa-folder-open mb-3" style="font-size:2.4rem;color:#9ca3af;"></i>
@@ -62,7 +60,6 @@
             </div>
         </section>
     @else
-        {{-- ==================== 3 BANNER NOTIFIKASI (DAPAT DITUTUP ×) sesuai Wireframe 7 ==================== --}}
         <div class="th-banner-stack" aria-live="polite">
             <div class="th-banner" id="bannerHasilDisetujui" @if ($bannerAksi !== 'setujui') hidden @endif>
                 <span class="th-banner__ikon"><i class="fa-solid fa-check"></i></span>
@@ -100,10 +97,8 @@
             </div>
         </div>
 
-        {{-- ==================== TATA LETAK 2 KOLOM sesuai Wireframe 7 ==================== --}}
         <div class="th-grid">
 
-            {{-- SISI KIRI: Pratinjau Utama + Pratinjau Pendukung + Note Desainer --}}
             <section class="th-card" aria-label="Pratinjau Hasil Awal">
                 <div class="th-card__body">
                     @php $mediaPertama = $pesananTinjau['media'][0] ?? null; @endphp
@@ -141,7 +136,6 @@
                         @endif
                     </div>
 
-                    {{-- Pratinjau Pendukung (Klik untuk mengganti tampilan utama bila ada gambar) --}}
                     @if (count($pesananTinjau['media']) > 1)
                         <div class="th-thumbs" id="daftarThumbHasil">
                             @foreach (array_slice($pesananTinjau['media'], 0, 3) as $idx => $m)
@@ -165,7 +159,6 @@
                         </div>
                     @endif
 
-                    {{-- Note dari Desainer --}}
                     <div class="th-note">
                         <strong>Note :</strong>
                         <p>{{ $pesananTinjau['catatan'] }}</p>
@@ -180,10 +173,8 @@
                 </div>
             </section>
 
-            {{-- SISI KANAN: 3 Panel sesuai Wireframe 7 --}}
             <div class="th-panel-stack">
 
-                {{-- Panel 1: Informasi Pemesanan (No. Pemesanan) --}}
                 <section class="th-card" aria-labelledby="judulInfoPemesanan">
                     <div class="th-card__head" id="judulInfoPemesanan">
                         Informasi Pemesanan ({{ $pesananTinjau['no_pesanan'] }})
@@ -208,7 +199,6 @@
                     </div>
                 </section>
 
-                {{-- Panel 2: Sisa Kuota Revisi --}}
                 <section class="th-card" aria-labelledby="judulSisaKuota">
                     <div class="th-card__head" id="judulSisaKuota">Sisa Kuota Revisi</div>
                     <div class="th-card__body">
@@ -224,7 +214,6 @@
                     </div>
                 </section>
 
-                {{-- Panel 3: Keputusan Klien --}}
                 <section class="th-card" aria-labelledby="judulKeputusanKlien">
                     <div class="th-card__head" id="judulKeputusanKlien">Keputusan Klien</div>
                     <div class="th-card__body">
@@ -254,7 +243,6 @@
             </div>
         </div>
 
-        {{-- ==================== POPUP 1: KONFIRMASI PERSETUJUAN HASIL (S4-3-d -> MySQL) ==================== --}}
         <dialog class="dlg-publik" id="modalKonfirmasiSetuju" style="width:min(440px,calc(100vw - 2rem));" aria-labelledby="judulKonfirmasiSetuju">
             <form action="{{ route('klien.pesanan.tinjau.setujui', $pesananTinjau['id']) }}" method="POST">
                 @csrf
@@ -283,7 +271,6 @@
             </form>
         </dialog>
 
-        {{-- ==================== POPUP 2: PENGAJUAN REVISI (No. Pesanan) (S4-7-a -> MySQL) ==================== --}}
         <dialog class="dlg-publik" id="modalPengajuanRevisi" aria-labelledby="judulPengajuanRevisi">
             <form id="formPengajuanRevisi" action="{{ route('klien.pesanan.tinjau.revisi', $pesananTinjau['id']) }}" method="POST" enctype="multipart/form-data" novalidate>
                 @csrf
@@ -334,7 +321,6 @@
             </form>
         </dialog>
 
-        {{-- ==================== POPUP 3: ISI ULANG KUOTA (No. Pesanan) (S4-9-a -> MySQL) ==================== --}}
         <dialog class="dlg-publik" id="modalIsiUlangKuota" aria-labelledby="judulIsiUlangKuota">
             <form id="formIsiUlangKuota" action="{{ route('klien.pesanan.tinjau.kuota', $pesananTinjau['id']) }}" method="POST" novalidate>
                 @csrf

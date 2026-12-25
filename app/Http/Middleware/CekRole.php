@@ -8,9 +8,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Middleware Pembatasan Hak Akses Multi-Role Viz3D (admin, desainer, klien, pemilik).
- */
 class CekRole
 {
     public function handle(Request $request, Closure $next, string ...$roles): Response

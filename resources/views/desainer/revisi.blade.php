@@ -23,7 +23,6 @@
      data-url-lampiran="{{ url('/desainer/revisi/__ID__/lampiran') }}"
      data-url-brief="{{ url('/desainer/tugas/__ID__') }}">
 
-    {{-- Banner Notifikasi Pojok Kanan Atas sesuai Wireframe 8 (dapat ditutup dengan ikon x) --}}
     <div class="ad-notif-stack" id="wadahNotifRevisi" aria-live="polite">
         @if ($revisiMenunggu->count() > 0)
             <div class="ad-notif-float info" role="status" data-banner-notif="revisi-baru">
@@ -52,7 +51,6 @@
         @endif
     </div>
 
-    {{-- Header Halaman sesuai Wireframe 8 --}}
     <div class="ad-judul-halaman">
         <div>
             <h1>Revisi Dari Klien</h1>
@@ -60,7 +58,6 @@
         </div>
     </div>
 
-    {{-- Banner PERINGATAN DEADLINE OTOMATIS sesuai Wireframe 8 --}}
     @if ($revisiTerlambat->count() > 0)
         <div class="ad-info peringatan" role="alert" style="background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #d97706;">
             <i class="fa-regular fa-bell" style="color:#d97706;"></i>
@@ -75,9 +72,7 @@
         </div>
     @endif
 
-    {{-- Kartu Daftar Pesanan Revisi --}}
     <section class="ad-kartu" aria-label="Daftar Pesanan Revisi">
-        {{-- Toolbar: Pencarian, Dropdown Filter Status, Total Tugas --}}
         <div class="ad-toolbar">
             <div class="ad-cari">
                 <i class="fa-solid fa-magnifying-glass"></i>
@@ -98,7 +93,6 @@
             </span>
         </div>
 
-        {{-- Tabel Daftar Pesanan Revisi --}}
         <div class="ad-tabel-wrap">
             <table class="ad-tabel" id="tabelRevisiDesainer">
                 <thead>
@@ -181,7 +175,6 @@
         </div>
     </section>
 
-    {{-- ==================== MODAL 1: CATATAN REVISI (No. Pesanan) (S3-4-a) ==================== --}}
     <dialog class="ad-dlg" id="dlgCatatanRevisi" aria-labelledby="judulDlgCatatanRevisi">
         <div class="ad-dlg-kepala">
             <h2 id="judulDlgCatatanRevisi">CATATAN REVISI (<span id="revDetNo">-</span>)</h2>
@@ -191,7 +184,6 @@
         </div>
 
         <div class="ad-dlg-isi">
-            {{-- Metadata Pesanan Revisi --}}
             <div class="ad-rev-meta">
                 <div>
                     <span class="lbl">Revisi Ke</span>
@@ -219,13 +211,11 @@
                 </div>
             </div>
 
-            {{-- Catatan Perbaikan --}}
             <div class="ad-field">
                 <label>Catatan Perbaikan</label>
                 <div class="ad-rev-note" id="revDetCatatan">-</div>
             </div>
 
-            {{-- Lampiran File Klien --}}
             <div class="ad-field">
                 <label>Lampiran File Klien</label>
                 <div class="ad-rev-file">
@@ -239,7 +229,6 @@
                 </div>
             </div>
 
-            {{-- Referensi Lama --}}
             <div class="ad-field" style="margin-bottom:0;">
                 <label>Referensi Lama</label>
                 <div class="ad-aksi">
@@ -260,7 +249,6 @@
         </div>
     </dialog>
 
-    {{-- ==================== MODAL 2: UNGGAH HASIL REVISI (No. Pesanan) (S3-4-b -> MySQL) ==================== --}}
     <dialog class="ad-dlg" id="dlgUnggahRevisi" aria-labelledby="judulDlgUnggahRevisi">
         <form id="formUnggahRevisi" action="#" method="POST" enctype="multipart/form-data" novalidate>
             @csrf
@@ -272,7 +260,6 @@
             </div>
 
             <div class="ad-dlg-isi">
-                {{-- Metadata Pesanan Revisi --}}
                 <div class="ad-rev-meta">
                     <div>
                         <span class="lbl">Revisi Ke</span>
@@ -300,7 +287,6 @@
                     </div>
                 </div>
 
-                {{-- Area Unggah File Hasil Revisi --}}
                 <div class="ad-field">
                     <label>File Hasil Revisi</label>
                     <label class="ad-unggah" id="zonaUnggahRevisi">
@@ -312,7 +298,6 @@
                     </label>
                 </div>
 
-                {{-- Tombol Preview --}}
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;font-size:.88rem;">
                     <span style="color:#6b7280;font-weight:500;">Preview</span>
                     <button type="button" class="ad-btn garis kecil" id="btnPreviewRevisi" disabled>
@@ -321,7 +306,6 @@
                     </button>
                 </div>
 
-                {{-- Indikator Progres Unggah (0% hingga 100%) --}}
                 <div style="margin-bottom:1rem;">
                     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.35rem;font-size:.84rem;">
                         <span style="color:#6b7280;font-weight:500;">Progres Unggah</span>
@@ -330,7 +314,6 @@
                     <progress class="ad-progres" id="barProgresRevisi" value="0" max="100"></progress>
                 </div>
 
-                {{-- Kolom Note / Catatan Desainer --}}
                 <div class="ad-field" style="margin-bottom:0;">
                     <label for="catatanDesainerRevisi">Catatan Desainer / Note</label>
                     <textarea id="catatanDesainerRevisi" name="catatan_desainer" rows="3"

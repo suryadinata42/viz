@@ -22,7 +22,6 @@
      data-url-upload="{{ url('/desainer/hasil-final/__ID__/unggah') }}"
      data-url-detail="{{ url('/desainer/hasil-final/__ID__/detail') }}">
 
-    {{-- Banner Notifikasi Pojok Kanan Atas: FILE FINAL TERKIRIM sesuai Wireframe 12 --}}
     <div class="ad-notif-stack" aria-live="polite">
         <div class="ad-notif-float sukses" id="bannerFileFinalTerkirim" role="status" @if (empty($noFinalTerkirim)) hidden @endif>
             <span class="ad-notif-ik"><i class="fa-solid fa-check"></i></span>
@@ -42,7 +41,6 @@
         </div>
     </div>
 
-    {{-- Header Halaman sesuai Wireframe 12 --}}
     <div class="ad-judul-halaman">
         <div>
             <h1>Hasil Final</h1>
@@ -50,7 +48,6 @@
         </div>
     </div>
 
-    {{-- Banner PERINGATAN DEADLINE OTOMATIS sesuai Wireframe 12 --}}
     @if ($finalTerlambat->count() > 0)
         <div class="ad-info peringatan" id="bannerPeringatanDeadlineFinal" role="alert" style="background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #d97706;">
             <i class="fa-regular fa-bell" style="color:#d97706;"></i>
@@ -70,9 +67,7 @@
         </div>
     @endif
 
-    {{-- Kartu Daftar Pesanan Hasil Final --}}
     <section class="ad-kartu" aria-label="Daftar Pesanan Hasil Final">
-        {{-- Toolbar: Pencarian, Dropdown Filter Status, Total Tugas --}}
         <div class="ad-toolbar">
             <div class="ad-cari">
                 <i class="fa-solid fa-magnifying-glass"></i>
@@ -93,7 +88,6 @@
             </span>
         </div>
 
-        {{-- Tabel Daftar Pesanan sesuai Wireframe 12 --}}
         <div class="ad-tabel-wrap">
             <table class="ad-tabel" id="tabelHasilFinal">
                 <thead>
@@ -180,7 +174,6 @@
         </div>
     </section>
 
-    {{-- ==================== MODAL: Upload FILE FINAL (No Pesanan) (S3-3-b) ==================== --}}
     <dialog class="ad-dlg" id="dlgUploadFinal" aria-labelledby="judulDlgUploadFinal">
         <form id="formUploadFinal" action="#" method="POST" enctype="multipart/form-data" novalidate>
             @csrf
@@ -192,7 +185,6 @@
             </div>
 
             <div class="ad-dlg-isi">
-                {{-- Metadata Pesanan sesuai Wireframe 12 --}}
                 <div class="ad-rev-meta">
                     <div>
                         <span class="lbl">Layanan</span>
@@ -220,7 +212,6 @@
                     </div>
                 </div>
 
-                {{-- Area Upload File Final Tanpa Kompresi --}}
                 <div class="ad-field">
                     <label>Upload File Final (Tanpa Kompresi — Maks. 2 GB)</label>
                     <label class="ad-unggah" id="zonaUnggahFinal">
@@ -232,16 +223,8 @@
                     </label>
                 </div>
 
-                {{-- Daftar File Final yang Dipilih Beserta Ukuran --}}
                 <ul class="ad-final-list" id="daftarBerkasFinal" hidden></ul>
 
-                {{-- Opsi Simulasi Koneksi Terputus (S3-3-b) --}}
-                <label class="ad-final-sim-cek">
-                    <input type="checkbox" id="cekSimulasiPutus">
-                    <span>Simulasikan <strong>koneksi terputus di 60%</strong> saat mengunggah (untuk uji tombol Lanjutkan Unggahan)</span>
-                </label>
-
-                {{-- Kotak Status Koneksi Terputus + Tombol Resume --}}
                 <div class="ad-final-terputus" id="kotakKoneksiTerputus" hidden>
                     <div class="teks">
                         <i class="fa-solid fa-wifi"></i>
@@ -256,7 +239,6 @@
                     </button>
                 </div>
 
-                {{-- Baris Preview --}}
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.7rem;font-size:.88rem;">
                     <span style="color:#6b7280;font-weight:500;">Preview</span>
                     <button type="button" class="ad-btn garis kecil" id="btnPreviewFinal" disabled>
@@ -265,7 +247,6 @@
                     </button>
                 </div>
 
-                {{-- Indikator Progres Unggah (0% hingga 100%) --}}
                 <div style="margin-bottom:1rem;">
                     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.35rem;font-size:.84rem;">
                         <span style="color:#6b7280;font-weight:500;">Progres Unggah</span>
@@ -274,7 +255,6 @@
                     <progress class="ad-progres" id="barProgresFinal" value="0" max="100"></progress>
                 </div>
 
-                {{-- Catatan Penyerahan untuk Klien (Opsional) --}}
                 <div class="ad-field" style="margin-bottom:0;">
                     <label for="catatanFinalKlien">Catatan Penyerahan untuk Klien (Opsional)</label>
                     <textarea id="catatanFinalKlien" name="catatan_final" rows="3"

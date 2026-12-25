@@ -28,7 +28,6 @@
     </div>
 </div>
 
-{{-- Filter Tanggal Dari - Sampai --}}
 <section class="ad-kartu ad-blok">
     <div class="ad-kartu-isi">
         <form method="GET" action="{{ route('pemilik.pemesanan') }}" class="ad-form-laporan form-filter-tanggal-pemilik">
@@ -56,7 +55,6 @@
     </div>
 </section>
 
-{{-- Akumulasi Harian & Bulanan (S1-1-a & S1-1-b) --}}
 <div class="ad-dua-rata ad-blok" style="margin-top:0;">
     <div class="ad-kpi">
         <div class="lbl"><i class="fa-regular fa-calendar-check"></i> Akumulasi Pesanan Hari Ini</div>
@@ -70,7 +68,6 @@
     </div>
 </div>
 
-{{-- 4 Kartu Status Pesanan sesuai Wireframe #14 --}}
 <div class="ad-stat-grid">
     <div class="ad-stat" style="cursor:default;">
         <span class="ik hi"><i class="fa-solid fa-layer-group"></i></span>
@@ -102,7 +99,6 @@
     </div>
 </div>
 
-{{-- Tabel Rincian Pesanan per Kategori Layanan --}}
 <section class="ad-kartu">
     <div class="ad-kartu-kepala" style="padding-bottom:1rem;border-bottom:1px solid var(--garis);">
         <div>

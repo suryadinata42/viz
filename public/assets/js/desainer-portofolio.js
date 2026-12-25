@@ -1,17 +1,10 @@
-/* ==========================================================================
-   Viz3D — Panel Desainer: Portofolio Saya (Terhubung ke CdesainerPorto)
-   S3-7-a Menambah Karya Portofolio
-   S3-7-b Mengubah dan Menghapus Karya Portofolio
-   S3-8-a Mengatur Spesialisasi dan Status Ketersediaan
-   Mendukung unggah Gambar (PNG/JPG/WEBP/SVG) maupun Model 3D (.GLB).
-   ========================================================================== */
 (function () {
     'use strict';
 
     const halaman = document.getElementById('halamanPortofolio');
     if (!halaman) return;
 
-    const MAKS_UKURAN = 25 * 1024 * 1024; // 25 MB untuk gambar / model 3D .glb
+    const MAKS_UKURAN = 25 * 1024 * 1024;
 
     const galeri = document.getElementById('galeriKarya');
     const kosong = document.getElementById('galeriKosong');
@@ -24,7 +17,6 @@
     const formUbah = document.getElementById('form-ubah');
     const formStatus = document.getElementById('form-ketersediaan');
 
-    /* ---------------- Notifikasi SweetAlert2 ---------------- */
     function notifPeringatan(judul, pesanHtml) {
         Swal.fire({
             icon: 'warning',
@@ -39,7 +31,6 @@
         });
     }
 
-    /* ---------------- Utilitas ---------------- */
     function formatUkuran(bytes) {
         if (!bytes) return '';
         if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
@@ -55,7 +46,6 @@
         return galeri ? [...galeri.querySelectorAll('.ad-karya')] : [];
     }
 
-    /* ---------------- Modal (<dialog class="ad-dlg">) ---------------- */
     function bukaModal(dialog) {
         if (typeof dialog.showModal === 'function') {
             dialog.showModal();
@@ -81,7 +71,6 @@
         });
     });
 
-    /* ---------------- Penanganan Galat Field (.ad-galat & aria-invalid) ---------------- */
     function bersihkanGalat(form) {
         form.querySelectorAll('[aria-invalid="true"]').forEach((el) => el.removeAttribute('aria-invalid'));
         form.querySelectorAll('.ad-field.galat').forEach((el) => el.classList.remove('galat'));
@@ -96,7 +85,6 @@
         if (elemenInput) elemenInput.setAttribute('aria-invalid', 'true');
     }
 
-    /* ---------------- Zona Unggah Gambar / 3D (.ad-unggah & .ad-pratinjau) ---------------- */
     function siapkanUnggah(form) {
         const zona = form.querySelector('[data-zona-unggah]');
         const input = zona.querySelector('input[type="file"]');
@@ -208,7 +196,6 @@
 
     [formTambah, formUbah].filter(Boolean).forEach(siapkanUnggah);
 
-    /* ---------------- Validasi Form Karya ---------------- */
     function validasiKarya(form, gambarWajib) {
         bersihkanGalat(form);
         const kurang = [];
@@ -243,7 +230,6 @@
         return true;
     }
 
-    /* ---------------- Pencarian, Filter Kategori & Total Karya ---------------- */
     function terapkanFilter() {
         if (!galeri || !inputCari || !filterKategori) return;
         const kata = inputCari.value.trim().toLowerCase();
@@ -267,7 +253,6 @@
     if (inputCari) inputCari.addEventListener('input', terapkanFilter);
     if (filterKategori) filterKategori.addEventListener('change', terapkanFilter);
 
-    /* ---------------- S3-7-a: Validasi Form Tambah Karya ---------------- */
     if (formTambah) {
         formTambah.addEventListener('submit', (e) => {
             if (!validasiKarya(formTambah, true)) {
@@ -276,7 +261,6 @@
         });
     }
 
-    /* ---------------- S3-7-b: Validasi Form Ubah & Hapus Karya ---------------- */
     if (formUbah) {
         formUbah.addEventListener('submit', (e) => {
             if (!validasiKarya(formUbah, false)) {
@@ -321,7 +305,6 @@
         });
     }
 
-    /* ---------------- S3-8-a: Mengatur Spesialisasi dan Status Ketersediaan ---------------- */
     const profilStatus = document.getElementById('profilStatus');
     const profilSpesialisasi = document.getElementById('profilSpesialisasi');
     const tombolUbahStatus = document.getElementById('tombolUbahStatus');

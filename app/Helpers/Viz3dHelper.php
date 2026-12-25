@@ -1,13 +1,8 @@
 <?php
 
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 if (!function_exists('formatRupiah')) {
-    /**
-     * Memformat nominal angka menjadi tampilan Rupiah rapi (contoh: Rp 150.000).
-     */
     function formatRupiah($nominal): string
     {
         $angka = is_numeric($nominal) ? (float) $nominal : 0;
@@ -17,9 +12,6 @@ if (!function_exists('formatRupiah')) {
 }
 
 if (!function_exists('tanggalIndo')) {
-    /**
-     * Mengubah tanggal MySQL menjadi format Indonesia (contoh: 24 Desember 2026).
-     */
     function tanggalIndo($tanggal, bool $denganWaktu = false): string
     {
         if (empty($tanggal) || $tanggal === '-') {
@@ -56,10 +48,41 @@ if (!function_exists('tanggalIndo')) {
     }
 }
 
+if (!function_exists('formatTanggalIndo')) {
+    function formatTanggalIndo(?string $tanggal): string
+    {
+        if (empty($tanggal) || $tanggal === '-') {
+            return '-';
+        }
+
+        try {
+            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            $c = Carbon::parse($tanggal);
+            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y');
+        } catch (\Throwable $e) {
+            return (string) $tanggal;
+        }
+    }
+}
+
+if (!function_exists('formatWaktuIndo')) {
+    function formatWaktuIndo(?string $waktu): string
+    {
+        if (empty($waktu) || $waktu === '-') {
+            return '-';
+        }
+
+        try {
+            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            $c = Carbon::parse($waktu);
+            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y') . ', ' . $c->format('H:i') . ' WIB';
+        } catch (\Throwable $e) {
+            return (string) $waktu;
+        }
+    }
+}
+
 if (!function_exists('kelasBadgeStatus')) {
-    /**
-     * Mengembalikan kelas CSS badge status pesanan & komplain pada panel Admin/Desainer/Pemilik.
-     */
     function kelasBadgeStatus(?string $status): string
     {
         return match (trim((string) $status)) {
@@ -73,48 +96,5 @@ if (!function_exists('kelasBadgeStatus')) {
             'Proses Refund'                       => 'selesai',
             default                               => 'diserahkan',
         };
-    }
-}
-
-if (!function_exists('buatKodeOtomatis')) {
-    /**
-     * Pembuat kode/nomor otomatis terpusat berbasis Query Builder (DB::table) anti-duplikat.
-     * Contoh:
-     * - buatKodeOtomatis('pesanan', 'no_pesanan', 'ORD-', true, 4) -> ORD-26120001
-     * - buatKodeOtomatis('komplain', 'no_tiket', 'KMP-', true, 4)  -> KMP-26120001
-     * - buatKodeOtomatis('katalog_layanan', 'id_layanan', 'LYN-', false, 4) -> LYN-0001
-     */
-    function buatKodeOtomatis(
-        string $tabel,
-        string $kolom,
-        string $prefix,
-        bool $pakaiPeriode = true,
-        int $digitUrut = 4
-    ): string {
-        $awalan = $pakaiPeriode ? ($prefix . date('ym')) : $prefix;
-        $nolAwal = str_pad('1', $digitUrut, '0', STR_PAD_LEFT);
-
-        try {
-            if (!Schema::hasTable($tabel)) {
-                return $awalan . $nolAwal;
-            }
-
-            $kodeTerakhir = DB::table($tabel)
-                ->where($kolom, 'like', $awalan . '%')
-                ->orderByDesc($kolom)
-                ->lockForUpdate()
-                ->value($kolom);
-
-            if (empty($kodeTerakhir)) {
-                return $awalan . $nolAwal;
-            }
-
-            $urutanTerakhir = (int) substr((string) $kodeTerakhir, strlen($awalan));
-            $urutanBaru = $urutanTerakhir + 1;
-
-            return $awalan . str_pad((string) $urutanBaru, $digitUrut, '0', STR_PAD_LEFT);
-        } catch (\Throwable $e) {
-            return $awalan . $nolAwal;
-        }
     }
 }

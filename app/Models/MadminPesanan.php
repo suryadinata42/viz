@@ -6,10 +6,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Modul #5 — Mengelola Pesanan (Role Admin: S2-1-a, S2-1-d, S2-4-a, S2-4-c).
- * Menggunakan Query Builder (DB::table) sepenuhnya tanpa Eloquent ORM.
- */
 class MadminPesanan
 {
     private const MAKS_BEBAN_DESAINER = 4;
@@ -23,9 +19,6 @@ class MadminPesanan
         }
     }
 
-    /**
-     * Normalisasi label status pengerjaan dari DB ke tampilan Wireframe 5.
-     */
     public function labelStatusUi(string $statusDb): string
     {
         return match (trim($statusDb)) {
@@ -38,9 +31,6 @@ class MadminPesanan
         };
     }
 
-    /**
-     * Normalisasi label status pengerjaan dari input UI ke nilai konsisten di DB.
-     */
     public function labelStatusDb(string $statusInput): string
     {
         return match (trim($statusInput)) {
@@ -53,44 +43,56 @@ class MadminPesanan
         };
     }
 
-    /**
-     * Format tanggal Indonesia ringkas (contoh: 30 Nov 2026).
-     */
-    private function formatTanggal(?string $tanggal): string
-    {
-        if (!$tanggal) {
-            return '-';
+    public function terapkanFilter(
+        \Illuminate\Database\Query\Builder $query,
+        ?string $dari = null,
+        ?string $sampai = null,
+        ?string $kategori = null,
+        ?string $status = null,
+        ?string $cari = null
+    ): \Illuminate\Database\Query\Builder {
+        $katFilter  = trim((string) $kategori);
+        $statFilter = trim((string) $status);
+        $kataCari   = trim((string) $cari);
+
+        if ($dari && $sampai) {
+            $query->whereBetween('pesanan.created_at', [
+                $dari . ' 00:00:00',
+                $sampai . ' 23:59:59',
+            ]);
+        } elseif ($dari) {
+            $query->whereDate('pesanan.created_at', '>=', $dari);
+        } elseif ($sampai) {
+            $query->whereDate('pesanan.created_at', '<=', $sampai);
         }
-        try {
-            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            $c = Carbon::parse($tanggal);
-            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y');
-        } catch (\Throwable $e) {
-            return $tanggal;
+
+        if ($katFilter !== '') {
+            $query->where('katalog_layanan.kategori', $katFilter);
         }
+
+        if ($statFilter !== '' && $statFilter !== 'Semua') {
+            if ($statFilter === 'Melewati Deadline') {
+                $query->whereDate('pesanan.deadline', '<', now()->toDateString())
+                      ->whereNotIn('pesanan.status_pengerjaan', ['Selesai', 'Batal']);
+            } else {
+                $query->where('pesanan.status_pengerjaan', $this->labelStatusDb($statFilter));
+            }
+        }
+
+        if ($kataCari !== '') {
+            $pola = '%' . $kataCari . '%';
+            $query->where(function ($sub) use ($pola) {
+                $sub->where('pesanan.no_pesanan', 'like', $pola)
+                    ->orWhere('pesanan.nama_proyek', 'like', $pola)
+                    ->orWhere('klien.name', 'like', $pola)
+                    ->orWhere('desainer.name', 'like', $pola)
+                    ->orWhere('katalog_layanan.nama_layanan', 'like', $pola);
+            });
+        }
+
+        return $query;
     }
 
-    /**
-     * Format timestamp Indonesia ringkas (contoh: 30 Nov 2026, 21:05).
-     */
-    private function formatWaktu(?string $waktu): string
-    {
-        if (!$waktu) {
-            return '-';
-        }
-        try {
-            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            $c = Carbon::parse($waktu);
-            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y') . ', ' . $c->format('H:i');
-        } catch (\Throwable $e) {
-            return $waktu;
-        }
-    }
-
-    /**
-     * Ambil seluruh pesanan beserta klien, layanan, pembayaran terbaru, desainer, & riwayat status.
-     * Mendukung Filter Data server-side berbasis Query Builder ->when().
-     */
     public function ambilSemua(
         ?string $cari = null,
         ?string $kategori = null,
@@ -161,7 +163,6 @@ class MadminPesanan
 
             $ids = $rows->pluck('id')->all();
 
-            // Ambil pembayaran terbaru per pesanan
             $pembayaranMap = [];
             if ($this->tabelTersedia('pembayaran')) {
                 $bayarRows = DB::table('pembayaran')
@@ -176,7 +177,6 @@ class MadminPesanan
                 }
             }
 
-            // Ambil riwayat status per pesanan
             $riwayatMap = [];
             if ($this->tabelTersedia('riwayat_status_pesanan')) {
                 $riwayatRows = DB::table('riwayat_status_pesanan')
@@ -187,7 +187,7 @@ class MadminPesanan
 
                 foreach ($riwayatRows as $r) {
                     $riwayatMap[$r->id_pesanan][] = [
-                        'waktu'  => $this->formatWaktu($r->created_at),
+                        'waktu'  => formatWaktuIndo($r->created_at),
                         'status' => $this->labelStatusUi((string) $r->status),
                         'ket'    => (string) ($r->keterangan ?? '-'),
                     ];
@@ -232,7 +232,7 @@ class MadminPesanan
                     'metode_bayar'      => $bayar->metode_pembayaran ?? '-',
                     'penyedia_bayar'    => $bayar->penyedia_pembayaran ?? '-',
                     'deadline_raw'      => $row->deadline,
-                    'deadline'          => $this->formatTanggal($row->deadline),
+                    'deadline'          => formatTanggalIndo($row->deadline),
                     'lewat'             => $lewat,
                     'status'            => $statusUi,
                     'id_desainer'       => $row->id_desainer ? (int) $row->id_desainer : null,
@@ -252,9 +252,6 @@ class MadminPesanan
         }
     }
 
-    /**
-     * Ambil detail lengkap 1 pesanan berdasarkan ID.
-     */
     public function ambilDetail(int $id): ?array
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -271,9 +268,6 @@ class MadminPesanan
         return null;
     }
 
-    /**
-     * Hitung beban pesanan aktif (Antrean, Dikerjakan, Revisi) per desainer.
-     */
     private function hitungBebanAktifDesainer(): array
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -293,9 +287,6 @@ class MadminPesanan
         }
     }
 
-    /**
-     * Ambil daftar desainer terverifikasi & aktif untuk dropdown penugasan Admin (S2-1-d).
-     */
     public function ambilDesainerTersedia(): array
     {
         if (!$this->tabelTersedia('users')) {
@@ -337,9 +328,6 @@ class MadminPesanan
         }
     }
 
-    /**
-     * Sinkronkan kolom pesanan_aktif pada tabel kelola_desainer jika tersedia.
-     */
     private function sinkronBebanKelolaDesainer(?int $idDesainer): void
     {
         if (!$idDesainer || !$this->tabelTersedia('kelola_desainer') || !$this->tabelTersedia('pesanan')) {
@@ -359,9 +347,6 @@ class MadminPesanan
             ]);
     }
 
-    /**
-     * S2-4-a: Perbarui status pengerjaan pesanan + catat ke riwayat_status_pesanan.
-     */
     public function ubahStatusPengerjaan(int $idPesanan, string $statusInput, ?string $catatan = null): ?string
     {
         $pesanan = DB::table('pesanan')->where('id', $idPesanan)->first();
@@ -400,9 +385,6 @@ class MadminPesanan
         return $pesanan->no_pesanan;
     }
 
-    /**
-     * S2-1-d: Tugaskan atau ubah desainer pada pesanan + catat ke riwayat_status_pesanan.
-     */
     public function tugaskanDesainer(int $idPesanan, int $idDesainer): ?array
     {
         $pesanan = DB::table('pesanan')->where('id', $idPesanan)->first();
@@ -459,9 +441,6 @@ class MadminPesanan
         ];
     }
 
-    /**
-     * Konfirmasi lunas atau tolak verifikasi pembayaran pesanan + catat riwayat.
-     */
     public function verifikasiPembayaran(int $idPesanan, string $aksi, ?string $catatan = null): ?array
     {
         $pesanan = DB::table('pesanan')->where('id', $idPesanan)->first();
@@ -515,9 +494,6 @@ class MadminPesanan
         ];
     }
 
-    /**
-     * Proses pembatalan / refund pesanan + catat riwayat.
-     */
     public function batalkanPesanan(int $idPesanan, string $alasan, bool $refund = false): ?array
     {
         $pesanan = DB::table('pesanan')->where('id', $idPesanan)->first();

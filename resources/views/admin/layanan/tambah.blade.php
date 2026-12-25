@@ -27,6 +27,11 @@
             @csrf
 
             <div class="ad-dlg-isi" style="overflow:visible;">
+                <div class="ad-field">
+                    <label for="kodeLayananOtomatis">ID Layanan (Otomatis)</label>
+                    <input type="text" id="kodeLayananOtomatis" value="{{ $kodeLayanan }}" readonly>
+                </div>
+
                 <fieldset class="ad-field">
                     <legend>Kategori</legend>
                     <div class="ad-pilihan-dua">

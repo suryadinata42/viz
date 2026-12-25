@@ -5,9 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\MadminKelolaDesainer;
 use Illuminate\Http\Request;
 
-/**
- * Controller Kelola Akun Desainer Aktif / Nonaktif (S2-7-d).
- */
 class CadminKelolaDesainer extends Controller
 {
     public function index(Request $request)
@@ -45,7 +42,6 @@ class CadminKelolaDesainer extends Controller
 
         $akanNonaktif = strtolower(trim((string) ($desainer->status_akun ?? 'Aktif'))) === 'aktif';
 
-        // Aturan S2-7.7d: Tolak penonaktifan bila masih memiliki pesanan aktif
         $pesananAktif = $mAkun->hitungPesananAktif($desainer);
         if ($akanNonaktif && $pesananAktif > 0) {
             return redirect()->route('admin.akun-desainer')->with('status', [

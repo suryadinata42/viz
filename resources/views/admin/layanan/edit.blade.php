@@ -30,7 +30,6 @@
             <div class="ad-dlg-isi" style="overflow:visible;">
                 <fieldset class="ad-field">
                     <legend>Kategori</legend>
-                    @php $katAktif = old('kategori', $layanan->kategori ?? 'Desain Grafis'); @endphp
                     <div class="ad-pilihan-dua">
                         <label class="ad-pilih">
                             <input type="radio" name="kategori" value="Desain Grafis"

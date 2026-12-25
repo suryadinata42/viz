@@ -1,9 +1,3 @@
-/* ==========================================================================
-   Viz3D — Modul #4: Memesan dan Membayar Layanan (Terhubung 100% ke Database)
-   - S4-2-b : Membuat Pesanan (Langkah 1 - 4)
-   - S4-8-a : Memilih Desainer (Otomatis / Pilih Sendiri dari DB users)
-   - S4-2-d : Submit Pembayaran Nyata ke Cpesanan@store & Popup Pembayaran Berhasil
-   ========================================================================== */
 (function () {
     'use strict';
 
@@ -63,7 +57,6 @@
     let desainerAktif = '';
     let statusPengerjaanAktif = '';
 
-    /* ---------------- Utilitas ---------------- */
     function escapeHtml(teks) {
         const div = document.createElement('div');
         div.textContent = teks ?? '';
@@ -100,7 +93,6 @@
         if (el) el.textContent = pesan || '';
     }
 
-    /* ---------------- 1. Sinkronisasi Kategori -> Layanan DB, Jenis, Format, Desainer DB ---------------- */
     function muatOpsiKategori() {
         const kat = kategoriTerpilih();
         const opsi = OPSI[kat] || { jenis: [], format: [] };
@@ -175,7 +167,6 @@
         r.addEventListener('change', muatOpsiDesainer);
     });
 
-    /* ---------------- 2. Unggah File Referensi (JPG/PNG/PDF, Tersinkron ke Input Form) ---------------- */
     function renderDaftarFile() {
         if (!fileAktif) {
             listFile.innerHTML = '';
@@ -215,7 +206,6 @@
 
         fileAktif = file;
 
-        // Sinkronkan ke inputFile agar terkirim pada form POST multipart
         if (typeof DataTransfer !== 'undefined') {
             const dt = new DataTransfer();
             dt.items.add(file);
@@ -249,7 +239,6 @@
         renderDaftarFile();
     });
 
-    /* ---------------- 3. Ringkasan Pesanan (Langkah 4) & Pembayaran (Langkah 5) ---------------- */
     function isiRingkasan() {
         const kat = kategoriTerpilih();
         const lay = layananTerpilih();
@@ -292,7 +281,6 @@
         r.addEventListener('change', muatPenyediaBayar);
     });
 
-    /* ---------------- 4. Navigasi & Validasi Stepper 1 - 5 ---------------- */
     function validasiStep(step) {
         setGalat(step, '');
 
@@ -370,7 +358,6 @@
         });
     });
 
-    /* ---------------- 5. Integrasi REST API Midtrans Snap Sandbox (/api/v1/pembayaran/...) ---------------- */
     function tampilkanModalSukses(noPesanan, namaDesainer, statusPengerjaan) {
         if (panelStatusMidtrans) panelStatusMidtrans.hidden = true;
         if (noPesananEl) noPesananEl.textContent = noPesanan || '-';
@@ -504,7 +491,6 @@
                             headers: { 'Accept': 'application/json' },
                         });
                     } catch (e) {
-                        // Tetap lanjutkan redirect agar server memverifikasi ulang pada /pesanan/pembayaran-selesai
                     }
                     window.location.href = `${pembayaranSelesaiUrl}?order_id=${encodeURIComponent(orderId)}`;
                     return;
@@ -663,7 +649,6 @@
         }
     });
 
-    /* ---------------- 6. Tampilkan Popup Pembayaran Berhasil / Pending dari Flash Session DB ---------------- */
     if (noPesananSukses && modalSukses) {
         if (noPesananEl) noPesananEl.textContent = noPesananSukses;
         if (typeof modalSukses.showModal === 'function') {
@@ -701,7 +686,6 @@
         modalSukses.close?.();
     });
 
-    // Inisialisasi awal
     muatOpsiKategori();
     muatPenyediaBayar();
 })();

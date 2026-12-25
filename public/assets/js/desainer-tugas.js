@@ -1,11 +1,3 @@
-/* ==========================================================================
-   Viz3D — Modul #6: Mengerjakan Pesanan Desainer (Wireframe 6, Vanilla JS)
-   - S3-1-a : Melihat Daftar Tugas (4 kartu status, pencarian, filter)
-   - S3-1-b : Melihat Detail Tugas Pesanan & Unduh Referensi
-   - S3-2-a : Memperbarui Status Pengerjaan + log Riwayat
-   - S3-3-a : Mengunggah Hasil Awal (Progres 0% -> 100%, Preview, Konfirmasi Kirim)
-   - S3-6-b : Menerima Peringatan Deadline & Toast Tugas Baru Ditugaskan
-   ========================================================================== */
 (function () {
     'use strict';
 
@@ -43,9 +35,6 @@
         });
     });
 
-    /* ==========================================================================
-       1. HALAMAN TUGAS SAYA (S3-1-a & S3-6-b)
-       ========================================================================== */
     const halTugas = document.getElementById('halamanTugasDesainer');
     if (halTugas) {
         const tbody = document.getElementById('tbodyTugasDesainer');
@@ -121,7 +110,6 @@
             setFilterKartu('Terlambat');
         });
 
-        // Toast PERINGATAN DEADLINE otomatis saat membuka halaman jika ada tugas terlambat (S3-6-b)
         const noTerlambat = halTugas.dataset.terlambatPertama;
         if (noTerlambat) {
             setTimeout(() => {
@@ -138,28 +126,10 @@
             }, 600);
         }
 
-        // Simulasi Toast TUGAS BARU DITUGASKAN (Wireframe 6 kanan atas)
-        document.getElementById('btnSimulasiTugasBaru')?.addEventListener('click', () => {
-            const noBaru = halTugas.dataset.tugasBaru || 'VIZ-20261130-104';
-            Swal.fire({
-                toast: true,
-                position: 'top-end',
-                timer: 3500,
-                timerProgressBar: true,
-                showConfirmButton: false,
-                icon: 'info',
-                title: 'TUGAS BARU DITUGASKAN',
-                text: `Anda mendapat tugas baru (${noBaru}).`
-            });
-        });
-
         hitungKartu();
         terapkanFilter();
     }
 
-    /* ==========================================================================
-       2. HALAMAN DETAIL TUGAS PESANAN (S3-1-b, S3-2-a, S3-3-a)
-       ========================================================================== */
     const halDetail = document.getElementById('halamanDetailTugas');
     if (halDetail) {
         const noPesanan = halDetail.dataset.no;
@@ -176,7 +146,6 @@
             riwayatList.prepend(li);
         }
 
-        // Unduh file referensi (S3-1-b)
         halDetail.querySelectorAll('[data-unduh-ref]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 Swal.fire({
@@ -186,10 +155,6 @@
             });
         });
 
-        // S3-2-a: Update Status Pengerjaan -> kirim nyata ke CdesainerPesanan@updateStatus
-        // (Form memiliki action PUT /desainer/tugas/{id}/status + @csrf + @method('PUT'))
-
-        // S3-3-a: Unggah Hasil Awal + Progres 0% -> 100% + Preview + Konfirmasi Kirim ke MySQL
         const formUnggah = document.getElementById('formUnggahHasilAwal');
         const zonaUnggah = document.getElementById('zonaUnggahHasilAwal');
         const inputFile = document.getElementById('inputFileHasilAwal');
@@ -255,7 +220,6 @@
             if (e.dataTransfer?.files?.length) prosesFileUnggahan(e.dataTransfer.files[0]);
         });
 
-        // Tombol Preview (mendukung gambar & model 3D .GLB)
         btnPreview?.addEventListener('click', () => {
             if (!fileHasil || !urlBlobHasil) return;
             const namaLower = fileHasil.name.toLowerCase();
@@ -272,7 +236,6 @@
             bukaDialog(modalPreview);
         });
 
-        // Submit Kirim Hasil Awal -> Popup Konfirmasi "Kirim Hasil Awal" lalu POST nyata ke CdesainerPesanan
         formUnggah?.addEventListener('submit', (e) => {
             e.preventDefault();
 

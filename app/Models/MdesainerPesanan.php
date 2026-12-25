@@ -6,10 +6,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Modul #6 & #12 — Mengerjakan Pesanan & Unggah Hasil Final (Role Desainer).
- * Menggunakan Query Builder (DB::table) sepenuhnya tanpa Eloquent ORM.
- */
 class MdesainerPesanan
 {
     private function tabelTersedia(string $namaTabel): bool
@@ -18,34 +14,6 @@ class MdesainerPesanan
             return Schema::hasTable($namaTabel);
         } catch (\Throwable $e) {
             return false;
-        }
-    }
-
-    private function formatTanggal(?string $tanggal): string
-    {
-        if (!$tanggal) {
-            return '-';
-        }
-        try {
-            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            $c = Carbon::parse($tanggal);
-            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y');
-        } catch (\Throwable $e) {
-            return $tanggal;
-        }
-    }
-
-    private function formatWaktu(?string $waktu): string
-    {
-        if (!$waktu) {
-            return '-';
-        }
-        try {
-            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            $c = Carbon::parse($waktu);
-            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y') . ', ' . $c->format('H:i');
-        } catch (\Throwable $e) {
-            return $waktu;
         }
     }
 
@@ -61,9 +29,6 @@ class MdesainerPesanan
         }
     }
 
-    /**
-     * Ambil profil ringkas desainer yang sedang login untuk topbar Panel Desainer.
-     */
     public function ambilProfilDesainer(int $idDesainer): array
     {
         if (!$this->tabelTersedia('users')) {
@@ -81,9 +46,6 @@ class MdesainerPesanan
         ];
     }
 
-    /**
-     * S3-1-a & S3-6-b: Ambil daftar pesanan yang ditugaskan khusus ke desainer login.
-     */
     public function ambilDaftarTugas(int $idDesainer, ?string $cari = null, ?string $status = null): array
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -145,7 +107,7 @@ class MdesainerPesanan
                     'kategori'    => $row->kategori_layanan ?: 'Desain Grafis',
                     'nama_proyek' => $row->nama_proyek,
                     'klien'       => $row->nama_klien ?: 'Klien',
-                    'deadline'    => $this->formatTanggal($row->deadline),
+                    'deadline'    => formatTanggalIndo($row->deadline),
                     'terlambat'   => $terlambat,
                     'status'      => $status,
                     'status_bayar' => $row->status_bayar,
@@ -156,9 +118,6 @@ class MdesainerPesanan
         }
     }
 
-    /**
-     * S3-1-b: Ambil detail lengkap 1 pesanan milik desainer login (verifikasi kepemilikan ketat).
-     */
     public function ambilDetailTugas(int $idDesainer, int $idPesanan): ?array
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -191,7 +150,7 @@ class MdesainerPesanan
                 ->orderBy('id', 'desc')
                 ->get()
                 ->map(fn ($r) => [
-                    'waktu'  => $this->formatWaktu($r->created_at),
+                    'waktu'  => formatWaktuIndo($r->created_at),
                     'status' => (string) $r->status,
                     'ket'    => (string) ($r->keterangan ?? '-'),
                 ])->all();
@@ -199,7 +158,7 @@ class MdesainerPesanan
 
         $status = $row->status_pengerjaan ?: 'Dikerjakan';
         $terlambat = $this->apakahTerlambat($row->deadline, $status);
-        $deadlineTeks = $this->formatTanggal($row->deadline) . ($terlambat ? ' (Melewati Deadline)' : '');
+        $deadlineTeks = formatTanggalIndo($row->deadline) . ($terlambat ? ' (Melewati Deadline)' : '');
         $namaLayanan = $row->nama_layanan ?: $row->paket_layanan;
         $kat = $row->kategori_layanan ? " ({$row->kategori_layanan})" : '';
 
@@ -227,9 +186,6 @@ class MdesainerPesanan
         ];
     }
 
-    /**
-     * Ambil baris mentah pesanan milik desainer (untuk validasi kepemilikan & hapus file lama).
-     */
     public function cariMilikDesainer(int $idDesainer, int $idPesanan): ?object
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -242,9 +198,6 @@ class MdesainerPesanan
             ->first();
     }
 
-    /**
-     * Sinkronkan beban pesanan aktif pada tabel kelola_desainer jika tersedia.
-     */
     private function sinkronBebanDesainer(int $idDesainer): void
     {
         if (!$this->tabelTersedia('kelola_desainer') || !$this->tabelTersedia('pesanan')) {
@@ -264,9 +217,6 @@ class MdesainerPesanan
             ]);
     }
 
-    /**
-     * S3-2-a: Perbarui status pengerjaan pesanan + catat baris baru ke riwayat_status_pesanan.
-     */
     public function perbaruiStatus(int $idDesainer, int $idPesanan, string $statusBaru, ?string $catatan = null): ?string
     {
         $pesanan = $this->cariMilikDesainer($idDesainer, $idPesanan);
@@ -305,9 +255,6 @@ class MdesainerPesanan
         return $pesanan->no_pesanan;
     }
 
-    /**
-     * S3-3-a: Simpan path file hasil awal & catatan desainer ke database + log riwayat.
-     */
     public function simpanHasilAwal(int $idDesainer, int $idPesanan, string $pathFile, ?string $catatan = null): ?string
     {
         $pesanan = $this->cariMilikDesainer($idDesainer, $idPesanan);
@@ -348,9 +295,6 @@ class MdesainerPesanan
         return $pesanan->no_pesanan;
     }
 
-    /**
-     * S3-3-b: Ambil daftar pesanan milik desainer untuk halaman Hasil Final.
-     */
     public function ambilDaftarHasilFinal(int $idDesainer): array
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -401,7 +345,7 @@ class MdesainerPesanan
                     'layanan'     => trim("{$namaLayanan} {$katSingkat}"),
                     'nama_proyek' => $row->nama_proyek,
                     'klien'       => $row->nama_klien ?: 'Klien #' . $row->id_klien,
-                    'deadline'    => $this->formatTanggal($row->deadline),
+                    'deadline'    => formatTanggalIndo($row->deadline),
                     'terlambat'   => $terlambat,
                     'status'      => $statusFinal,
                     'disetujui'   => $disetujui,
@@ -415,9 +359,6 @@ class MdesainerPesanan
         }
     }
 
-    /**
-     * S3-3-b: Simpan berkas hasil final & catatan penyerahan desainer ke MySQL + ubah status ke Selesai.
-     */
     public function simpanHasilFinal(int $idDesainer, int $idPesanan, array $daftarPathFile, ?string $catatan = null): ?string
     {
         $pesanan = $this->cariMilikDesainer($idDesainer, $idPesanan);

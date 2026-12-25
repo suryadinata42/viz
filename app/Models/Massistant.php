@@ -7,10 +7,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Modul #3 — Viz3D Assistant (ChatBot & Rekomendasi Paket Layanan)
- * Menggunakan Query Builder (DB::table) sepenuhnya tanpa Eloquent ORM.
- */
 class Massistant
 {
     private function tabelTersedia(string $namaTabel): bool
@@ -22,10 +18,6 @@ class Massistant
         }
     }
 
-    /**
-     * Baca status operasional ChatBot (Aktif / Nonaktif) dari tabel pengaturan_chatbot (Modul #1).
-     * Menangani nilai integer 1/0, boolean, maupun string 'Aktif'/'Nonaktif' (case-insensitive).
-     */
     public function statusOperasional(): bool
     {
         if (!$this->tabelTersedia('pengaturan_chatbot')) {
@@ -52,9 +44,6 @@ class Massistant
         }
     }
 
-    /**
-     * Ambil seluruh daftar FAQ dari tabel chatbot_faq (Modul #1).
-     */
     public function daftarFaq(): Collection
     {
         if (!$this->tabelTersedia('chatbot_faq')) {
@@ -71,9 +60,6 @@ class Massistant
         }
     }
 
-    /**
-     * Ambil seluruh layanan aktif dari tabel katalog_layanan (Modul #1).
-     */
     public function ambilLayananAktif(): Collection
     {
         if (!$this->tabelTersedia('katalog_layanan')) {
@@ -92,9 +78,6 @@ class Massistant
         }
     }
 
-    /**
-     * Baca isi file aturan resmi docs/chatbot-rules.md (fallback ke viz3d-app/docs/chatbot-rule.md).
-     */
     private function bacaAturanChatbot(): string
     {
         $kandidat = [
@@ -114,10 +97,6 @@ class Massistant
         return 'Kamu adalah Viz3D Assistant. Jawab pertanyaan pengguna HANYA berdasarkan DATA TANYA JAWAB ADMIN dan KATALOG LAYANAN AKTIF di bawah ini.';
     }
 
-    /**
-     * Susun system_instruction berbahasa Indonesia berbasis docs/chatbot-rules.md
-     * yang digabungkan dengan data FAQ (chatbot_faq) dan Katalog Layanan aktif (katalog_layanan) dari MySQL.
-     */
     public function bangunSystemInstruction(string $cakupan = 'Semua Layanan'): string
     {
         $aturanDasar = $this->bacaAturanChatbot();
@@ -153,9 +132,6 @@ Fokus cakupan layanan pilihan pengguna saat ini: {$cakupan}.
 PROMPT;
     }
 
-    /**
-     * Ekstrak angka budget dari pesan pengguna (contoh: "200rb", "350.000", "500 ribu", "1 jt").
-     */
     private function deteksiBudget(string $teks): ?int
     {
         $teksKecil = strtolower($teks);
@@ -176,9 +152,6 @@ PROMPT;
         return null;
     }
 
-    /**
-     * Deteksi kategori layanan yang relevan dari pesan dan pilihan cakupan.
-     */
     private function deteksiKategori(string $teks, string $cakupan): ?string
     {
         if ($cakupan === 'Desain Grafis' || $cakupan === '3D Modelling') {
@@ -203,9 +176,6 @@ PROMPT;
         return null;
     }
 
-    /**
-     * Deteksi apakah pesan pengguna merupakan sapaan ramah.
-     */
     private function adalahSapaan(string $pesan): bool
     {
         $bersih = trim(preg_replace('/[^a-z0-9\s]+/i', ' ', strtolower($pesan)) ?? '');
@@ -236,9 +206,6 @@ PROMPT;
         return $adaSapaan;
     }
 
-    /**
-     * Bersihkan tanda baca, buang stop words bahasa Indonesia, dan potong akhiran (-nya, -ku, -mu).
-     */
     public function ekstrakKataInti(string $teks): array
     {
         $stopWords = [
@@ -271,9 +238,6 @@ PROMPT;
         return array_values(array_unique($hasil));
     }
 
-    /**
-     * Ambil rekomendasi kartu layanan aktif dari katalog_layanan berdasarkan kategori, budget, & kata kunci inti.
-     */
     public function rekomendasiLayananRelevan(string $pesan, string $cakupan = 'Semua Layanan'): array
     {
         if (!$this->tabelTersedia('katalog_layanan')) {
@@ -339,9 +303,6 @@ PROMPT;
         }
     }
 
-    /**
-     * Fallback otomatis berbasis sapaan ramah & pencocokan kata kunci inti database bila API offline / gagal.
-     */
     public function prosesPertanyaan(string $pesan, string $cakupan = 'Semua Layanan'): array
     {
         $pesanBersih = trim($pesan);
@@ -366,7 +327,6 @@ PROMPT;
             ];
         }
 
-        // 1. Hitung skor kecocokan kata kunci inti terhadap tabel chatbot_faq
         $faqCocok = null;
         $skorFaqTertinggi = 0;
 
@@ -390,7 +350,6 @@ PROMPT;
             }
         }
 
-        // 2. Hitung skor kecocokan kata kunci inti terhadap katalog_layanan aktif
         $layananAktif = $this->ambilLayananAktif();
         $skorLayananTertinggi = 0;
 

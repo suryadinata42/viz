@@ -6,10 +6,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Modul #3 — Informasi Layanan & Galeri Portofolio Publik
- * Menggunakan Query Builder (DB::table) sepenuhnya tanpa Eloquent ORM.
- */
 class Mpublik
 {
     private function tabelTersedia(string $namaTabel): bool
@@ -21,9 +17,6 @@ class Mpublik
         }
     }
 
-    /**
-     * S5-1-a / S4-1-a: Ambil daftar layanan berstatus Aktif dari tabel katalog_layanan (Modul #1).
-     */
     public function layananAktif(?string $kategori = null): Collection
     {
         if (!$this->tabelTersedia('katalog_layanan')) {
@@ -44,10 +37,6 @@ class Mpublik
         }
     }
 
-    /**
-     * S5-1-b / S4-1-b: Ambil karya portofolio publik dengan leftJoin tabel users.
-     * Karya milik desainer yang akunnya dinonaktifkan Admin tidak ikut tampil.
-     */
     public function portofolioPublik(?string $kategori = null, ?int $limit = null): Collection
     {
         if (!$this->tabelTersedia('mengelola_portofolio')) {
@@ -91,10 +80,6 @@ class Mpublik
         }
     }
 
-    /**
-     * Ambil daftar desainer berstatus Aktif dari tabel users untuk bagian Tim Kami,
-     * lengkap dengan skor rata-rata rating (AVG) & jumlah ulasan (COUNT) dari tabel pesanan.
-     */
     public function desainerAktif(): Collection
     {
         if (!$this->tabelTersedia('users')) {
@@ -141,9 +126,6 @@ class Mpublik
         }
     }
 
-    /**
-     * Hitung ringkasan rating keseluruhan studio (AVG & COUNT) dari tabel pesanan.
-     */
     public function ringkasanRating(): array
     {
         $hasil = [
@@ -169,15 +151,11 @@ class Mpublik
                 }
             }
         } catch (\Throwable $e) {
-            // Biarkan default 0 saat tabel/kolom belum tersedia
         }
 
         return $hasil;
     }
 
-    /**
-     * Ambil daftar ulasan & rating klien dari tabel pesanan untuk seksi Review Proses #3.
-     */
     public function daftarUlasanPublik(int $limit = 12): Collection
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -231,9 +209,6 @@ class Mpublik
         }
     }
 
-    /**
-     * Hitung statistik ringkas langsung dari database (tanpa angka dummy).
-     */
     public function statistikRingkas(): array
     {
         $totalPorto = 0;
@@ -264,7 +239,6 @@ class Mpublik
                     ->count();
             }
         } catch (\Throwable $e) {
-            // Biarkan 0 saat koneksi basis data belum aktif
         }
 
         return [

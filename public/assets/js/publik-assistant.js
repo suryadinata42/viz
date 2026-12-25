@@ -1,7 +1,3 @@
-/* ==========================================================================
-   Viz3D — Halaman Viz3D Assistant (Terhubung 100% ke Cassistant@kirimPesan)
-   Proses S5-2-a & S4-4-a : Bertanya ke ChatBot dan Menerima Rekomendasi DB
-   ========================================================================== */
 (function () {
     'use strict';
 

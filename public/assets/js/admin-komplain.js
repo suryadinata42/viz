@@ -1,10 +1,3 @@
-/* ==========================================================================
-   Viz3D — Modul #11: Kelola Komplain Admin (100% Data MySQL)
-   - S2-5-a : Filter 5 Kartu Status, Pencarian, Filter Kategori, & Tinjau Detail
-   - S2-5-b : Ubah Status & Tanggapan Admin
-   - S2-5-c : Proses Refund
-   - S2-5-d : Re-assign Desainer Pengganti
-   ========================================================================== */
 (function () {
     'use strict';
 
@@ -105,7 +98,6 @@
             });
         }
 
-        /* ---------------- 1. Filter 5 Kartu Status, Pencarian, & Kategori (S2-5-a) ---------------- */
         function saringTabel() {
             if (rows.length === 0) return;
             var kata = (inputCari ? inputCari.value : '').trim().toLowerCase();
@@ -143,7 +135,6 @@
         if (inputCari) inputCari.addEventListener('input', saringTabel);
         if (selectKategori) selectKategori.addEventListener('change', saringTabel);
 
-        /* ---------------- 2. Sinkron Tampilan Tindakan Lanjutan sesuai Status ---------------- */
         function perbaruiBlokTindakan() {
             if (!selectStatus || !blokTindakan) return;
             blokTindakan.hidden = selectStatus.value !== 'Diproses';
@@ -152,7 +143,6 @@
             selectStatus.addEventListener('change', perbaruiBlokTindakan);
         }
 
-        /* ---------------- 3. Buka Modal TINJAU KOMPLAIN via AJAX MySQL ---------------- */
         async function bukaModalTinjau(id) {
             komplainAktif = null;
             if (judulTinjau) judulTinjau.textContent = 'TINJAU KOMPLAIN (Memuat...)';
@@ -222,7 +212,6 @@
             });
         });
 
-        /* ---------------- 4. Alur Konfirmasi Penanganan (S2-5-b, S2-5-c, S2-5-d) ---------------- */
         function bukaKonfirmasi(formTarget, pesanKonfirmasi) {
             formTertunda = formTarget;
             if (teksKonf) teksKonf.textContent = pesanKonfirmasi;
@@ -317,7 +306,6 @@
             });
         }
 
-        /* ---------------- 5. Tutup Semua Dialog ---------------- */
         document.querySelectorAll('[data-tutup-ad-dlg]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 var target = document.getElementById(btn.getAttribute('data-tutup-ad-dlg'));

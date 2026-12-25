@@ -7,10 +7,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Modul #11 — Mengelola & Menindaklanjuti Komplain (Role Admin: S2-5-a, S2-5-b, S2-5-c, S2-5-d).
- * 100% Query Builder (DB::table) — tanpa Eloquent ORM.
- */
 class MadminKomplain
 {
     public const STATUS_DITERIMA = 'Diterima';
@@ -24,20 +20,6 @@ class MadminKomplain
             return Schema::hasTable($namaTabel);
         } catch (\Throwable $e) {
             return false;
-        }
-    }
-
-    private function formatWaktu(?string $waktu): string
-    {
-        if (!$waktu) {
-            return '-';
-        }
-        try {
-            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            $c = Carbon::parse($waktu);
-            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y') . ', ' . $c->format('H:i') . ' WIB';
-        } catch (\Throwable $e) {
-            return $waktu;
         }
     }
 
@@ -56,9 +38,6 @@ class MadminKomplain
         return 'file';
     }
 
-    /**
-     * S2-5-a: Ambil statistik ringkasan 5 kartu status (Semua, Diterima, Diproses, Selesai, Ditolak).
-     */
     public function ambilRingkasanStatus(): array
     {
         $ringkasan = [
@@ -88,15 +67,39 @@ class MadminKomplain
                 }
             }
         } catch (\Throwable $e) {
-            // Biarkan default 0 jika tabel belum siap
         }
 
         return $ringkasan;
     }
 
-    /**
-     * S2-5-a: Ambil daftar seluruh komplain masuk beserta detail pesanan, klien, & desainer.
-     */
+    public function terapkanFilter(
+        \Illuminate\Database\Query\Builder $query,
+        ?string $cari = null,
+        ?string $status = null,
+        ?string $kategori = null
+    ): \Illuminate\Database\Query\Builder {
+        $statFilter = trim((string) $status);
+        $katFilter  = trim((string) $kategori);
+        $kataCari   = trim((string) $cari);
+
+        return $query
+            ->when($statFilter !== '' && strtolower($statFilter) !== 'semua', function ($q) use ($statFilter) {
+                $q->where('komplain.status_komplain', $statFilter);
+            })
+            ->when($katFilter !== '', function ($q) use ($katFilter) {
+                $q->where('komplain.kategori_komplain', $katFilter);
+            })
+            ->when($kataCari !== '', function ($q) use ($kataCari) {
+                $q->where(function ($sub) use ($kataCari) {
+                    $sub->where('komplain.no_tiket', 'like', '%' . $kataCari . '%')
+                        ->orWhere('pesanan.no_pesanan', 'like', '%' . $kataCari . '%')
+                        ->orWhere('klien.name', 'like', '%' . $kataCari . '%')
+                        ->orWhere('desainer.name', 'like', '%' . $kataCari . '%')
+                        ->orWhere('komplain.deskripsi', 'like', '%' . $kataCari . '%');
+                });
+            });
+    }
+
     public function ambilDaftarKomplain(?string $cari = null, ?string $status = null, ?string $kategori = null): array
     {
         if (!$this->tabelTersedia('komplain')) {
@@ -169,7 +172,7 @@ class MadminKomplain
                         'status_komplain'   => $row->status_komplain ?: self::STATUS_DITERIMA,
                         'tindakan_admin'    => $row->tindakan_admin,
                         'total_harga'       => (int) ($row->total_harga ?? 0),
-                        'tanggal'           => $this->formatWaktu($row->created_at),
+                        'tanggal'           => formatWaktuIndo($row->created_at),
                     ];
                 })->all();
         } catch (\Throwable $e) {
@@ -177,9 +180,6 @@ class MadminKomplain
         }
     }
 
-    /**
-     * Ambil daftar desainer aktif beserta beban tugasnya untuk dropdown Re-assign Desainer (S2-5-d).
-     */
     public function ambilDesainerAktif(): array
     {
         if (!$this->tabelTersedia('users')) {
@@ -219,9 +219,6 @@ class MadminKomplain
         }
     }
 
-    /**
-     * Ambil detail lengkap 1 komplain untuk modal TINJAU KOMPLAIN (No. Tiket).
-     */
     public function ambilDetailKomplain(int $id): ?array
     {
         if (!$this->tabelTersedia('komplain')) {
@@ -268,7 +265,7 @@ class MadminKomplain
                 ->map(fn ($r) => [
                     'status'     => $r->status,
                     'keterangan' => $r->keterangan,
-                    'waktu'      => $this->formatWaktu($r->created_at),
+                    'waktu'      => formatWaktuIndo($r->created_at),
                 ])->all();
         }
 
@@ -300,15 +297,12 @@ class MadminKomplain
             'bukti_url'               => $adaBukti ? asset($row->bukti_lampiran) : null,
             'bukti_tipe'              => $adaBukti ? $this->deteksiTipeBukti($row->bukti_lampiran) : 'none',
             'bukti_unduh_url'         => $adaBukti ? route('admin.komplain.bukti', (int) $row->id) : null,
-            'tanggal'                 => $this->formatWaktu($row->created_at),
-            'waktu_ditanggapi'        => !empty($row->waktu_ditanggapi ?? null) ? $this->formatWaktu($row->waktu_ditanggapi) : null,
+            'tanggal'                 => formatWaktuIndo($row->created_at),
+            'waktu_ditanggapi'        => !empty($row->waktu_ditanggapi ?? null) ? formatWaktuIndo($row->waktu_ditanggapi) : null,
             'riwayat'                 => $riwayat,
         ];
     }
 
-    /**
-     * Cari baris mentah komplain berdasarkan ID.
-     */
     public function cariById(int $id): ?object
     {
         if (!$this->tabelTersedia('komplain')) {
@@ -318,9 +312,6 @@ class MadminKomplain
         return DB::table('komplain')->where('id', $id)->first();
     }
 
-    /**
-     * S2-5-b: Perbarui status komplain & tanggapan Admin + catat log riwayat pesanan.
-     */
     public function simpanTanggapanStatus(int $id, int $idAdmin, string $statusBaru, ?string $tanggapan = null): ?object
     {
         $komplain = $this->cariById($id);
@@ -365,9 +356,6 @@ class MadminKomplain
         return $this->cariById($id);
     }
 
-    /**
-     * S2-5-c: Proses Refund komplain -> simpan nominal/metode/catatan, tutup komplain Selesai, pesanan Batal.
-     */
     public function prosesRefund(int $id, int $idAdmin, int $nominal, string $metode, ?string $catatan = null): ?object
     {
         $komplain = $this->cariById($id);
@@ -422,9 +410,6 @@ class MadminKomplain
         return $this->cariById($id);
     }
 
-    /**
-     * S2-5-d: Alihkan proyek (Re-assign Desainer) -> perbarui desainer pesanan & tutup komplain Selesai.
-     */
     public function prosesReassign(int $id, int $idAdmin, int $idDesainerBaru, string $alasan): ?object
     {
         $komplain = $this->cariById($id);

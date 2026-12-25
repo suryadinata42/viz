@@ -10,27 +10,14 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Controller Modul #4: Memesan dan Membayar Layanan (Klien)
- * - S4-2-b : Membuat Pesanan (Wizard Langkah 1 - 4)
- * - S4-8-a : Memilih Desainer (Otomatis / Pilih Sendiri)
- * - S4-2-d : Melakukan Pembayaran Lokal ke MySQL & Popup Pembayaran Berhasil ([No. Pesanan])
- * (Integrasi Midtrans Snap API dinonaktifkan sementara agar berjalan lokal langsung ke MySQL)
- */
 class Cpesanan extends Controller
 {
-    /**
-     * Hasilkan nomor pesanan otomatis berurutan (ORD-YYMM0001).
-     */
     private function no_pesanan(): string
     {
         $mpesanan = new Mpesanan();
         return $mpesanan->buatNoPesanan();
     }
 
-    /**
-     * Tentukan kuota revisi bawaan berdasarkan nama/tingkatan paket layanan.
-     */
     private function hitungKuotaRevisi(string $paket): int
     {
         $p = strtolower($paket);
@@ -43,9 +30,6 @@ class Cpesanan extends Controller
         return 1;
     }
 
-    /**
-     * Tentukan label paket (Basic / Standard / Premium) dari nama layanan DB.
-     */
     private function deteksiPaket(string $namaLayanan): string
     {
         $n = strtolower($namaLayanan);
@@ -63,9 +47,6 @@ class Cpesanan extends Controller
         return $this->create($request);
     }
 
-    /**
-     * Tampilkan halaman Buat Pesanan (Wizard 5 Langkah) dengan data asli dari DB.
-     */
     public function create(Request $request)
     {
         $mpesanan = new Mpesanan();
@@ -81,9 +62,6 @@ class Cpesanan extends Controller
         return view('klien.buat-pesanan', compact('judul', 'layanan', 'desainer', 'kategoriAwal'));
     }
 
-    /**
-     * Proses simpan pesanan, pembayaran lokal terverifikasi, dan riwayat status awal langsung ke MySQL.
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -116,7 +94,6 @@ class Cpesanan extends Controller
 
         $mpesanan = new Mpesanan();
 
-        // 1. Validasi keberadaan layanan aktif di tabel katalog_layanan
         $layananDb = $mpesanan->cariLayananById((int) $validated['id_layanan']);
         if (!$layananDb) {
             return back()
@@ -124,7 +101,6 @@ class Cpesanan extends Controller
                 ->withInput();
         }
 
-        // 2. Ambil ID klien login, atau fallback ke user klien pertama di tabel users
         $idKlien = Auth::id() ?? $mpesanan->ambilIdKlienFallback();
         if (!$idKlien) {
             return back()
@@ -132,7 +108,6 @@ class Cpesanan extends Controller
                 ->withInput();
         }
 
-        // 3. Simpan file_referensi ke public/uploads/referensi/ bila diunggah
         $pathFileReferensi = null;
         if ($request->hasFile('file_referensi')) {
             $file = $request->file('file_referensi');
@@ -148,7 +123,6 @@ class Cpesanan extends Controller
             $pathFileReferensi = 'uploads/referensi/' . $namaFile;
         }
 
-        // 4. Penugasan desainer otomatis / validasi pilihan klien (S2-1-c & S4-8-a)
         $idDesainerPilihan = $validated['mode_desainer'] === 'Pilih Sendiri' && !empty($validated['id_desainer'])
             ? (int) $validated['id_desainer']
             : null;
@@ -159,7 +133,6 @@ class Cpesanan extends Controller
             $idDesainerPilihan
         );
 
-        // 5. Generate nomor pesanan otomatis & simpan transaksi lokal lengkap ke MySQL
         $noPesanan = $this->no_pesanan();
         $paketLabel = $this->deteksiPaket($layananDb->nama_layanan);
         $kuotaRevisi = $this->hitungKuotaRevisi($layananDb->nama_layanan);
@@ -206,9 +179,6 @@ class Cpesanan extends Controller
         ]);
     }
 
-    /**
-     * Cek status pembayaran langsung dari database lokal (tanpa memanggil Midtrans API eksternal).
-     */
     public function cekStatusPembayaran(Request $request)
     {
         $validated = $request->validate([
@@ -237,9 +207,6 @@ class Cpesanan extends Controller
         ]);
     }
 
-    /**
-     * Format payment_type Midtrans agar mudah dibaca pada tabel pembayaran.
-     */
     private function formatMetodeMidtrans(?string $paymentType): string
     {
         if (!$paymentType || trim($paymentType) === '') {
@@ -261,10 +228,6 @@ class Cpesanan extends Controller
         return $peta[$kunci] ?? ('Midtrans (' . ucwords(str_replace('_', ' ', $kunci)) . ')');
     }
 
-    /**
-     * Handler redirect balik (callbacks.finish) setelah pembayaran Midtrans Snap selesai.
-     * Memverifikasi status asli langsung ke Midtrans v2 Status API lalu sinkron ke MySQL via Query Builder.
-     */
     public function pembayaranSelesai(Request $request)
     {
         $orderId = trim((string) $request->query('order_id', ''));
@@ -365,7 +328,6 @@ class Cpesanan extends Controller
             ]);
         }
 
-        // Status masih pending -> arahkan ke Lacak Pesanan dengan info menunggu pelunasan & tombol cek status
         return redirect()->route($tujuanDefault)
             ->with('midtrans_pending', [
                 'no_pesanan' => $pesanan->no_pesanan,
@@ -379,9 +341,6 @@ class Cpesanan extends Controller
             ]);
     }
 
-    /**
-     * Handler redirect balik (callbacks.error) saat pembayaran Midtrans Snap gagal atau dibatalkan.
-     */
     public function pembayaranGagal(Request $request)
     {
         $orderId       = trim((string) $request->query('order_id', ''));
@@ -408,7 +367,6 @@ class Cpesanan extends Controller
             ]);
         }
 
-        // Cek status terbaru ke Midtrans agar tidak keliru menandai pesanan yang sebenarnya sudah Lunas
         $serverKey    = trim((string) config('services.midtrans.server_key'), " \t\n\r\0\x0B\"'");
         $isProduction = filter_var(config('services.midtrans.is_production', false), FILTER_VALIDATE_BOOLEAN);
         $isSandbox    = !$isProduction || str_starts_with($serverKey, 'SB-');

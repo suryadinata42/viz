@@ -7,12 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 
-/**
- * Controller Modul #13 — Mengunduh Hasil Final & Rating Desainer (Role Klien: S4-6-a, S4-5)
- * - Menampilkan daftar & detail file hasil final milik klien
- * - Verifikasi 3 lapis saat unduh (kepemilikan klien, Lunas + Selesai, file fisik ada di disk)
- * - Mencatat aktivitas pengunduhan & rating ulasan ke MySQL
- */
 class CklienHasilFinal extends Controller
 {
     private function idKlienLogin(): int
@@ -20,9 +14,6 @@ class CklienHasilFinal extends Controller
         return (int) Auth::id();
     }
 
-    /**
-     * Halaman daftar & detail unduhan hasil final milik klien yang sedang login.
-     */
     public function index(Request $request, ?int $id = null)
     {
         $judul = 'Tinjau Hasil Final — Viz3D Studio';
@@ -48,15 +39,11 @@ class CklienHasilFinal extends Controller
         return view('klien.hasil-final', compact('judul', 'daftarPesananFinal', 'pesananFinal'));
     }
 
-    /**
-     * S4-6-a: Unduh file master hasil final secara aman dengan verifikasi 3 lapis.
-     */
     public function download($id, int $index = 0)
     {
         $idKlien = $this->idKlienLogin();
         $mfinal = new MklienHasilFinal();
 
-        // 1. Verifikasi kepemilikan pesanan milik klien login
         $pesanan = $mfinal->cariMilikKlien($idKlien, (int) $id);
         if (!$pesanan) {
             return redirect()->route('klien.pesanan.final')->with('status', [
@@ -66,7 +53,6 @@ class CklienHasilFinal extends Controller
             ]);
         }
 
-        // 2. Verifikasi status pembayaran Lunas & status pesanan Selesai
         if ($pesanan->status_bayar !== 'Lunas' || $pesanan->status_pengerjaan !== 'Selesai') {
             return back()->with('status', [
                 'judul' => 'Unduhan Belum Tersedia',
@@ -75,7 +61,6 @@ class CklienHasilFinal extends Controller
             ]);
         }
 
-        // 3. Verifikasi file fisik benar-benar ada di disk
         $pathRelatif = $mfinal->ambilPathFileFinal($idKlien, (int) $id, $index);
         if (!$pathRelatif || !file_exists(public_path($pathRelatif))) {
             return back()->with('status', [
@@ -91,9 +76,6 @@ class CklienHasilFinal extends Controller
         return response()->download(public_path($pathRelatif), $namaAsli);
     }
 
-    /**
-     * S4-5: Simpan rating (1-5 bintang) dan ulasan klien untuk desainer.
-     */
     public function simpanRating(Request $request, $id)
     {
         $validated = $request->validate([

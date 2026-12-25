@@ -28,7 +28,6 @@
     </div>
 </div>
 
-{{-- Filter Tanggal Dari - Sampai --}}
 <section class="ad-kartu ad-blok">
     <div class="ad-kartu-isi">
         <form method="GET" action="{{ route('pemilik.keuangan') }}" class="ad-form-laporan form-filter-tanggal-pemilik">
@@ -56,7 +55,6 @@
     </div>
 </section>
 
-{{-- RINGKASAN PERHITUNGAN LABA BERSIH sesuai Wireframe #14 --}}
 <section class="ad-kartu ad-blok">
     <div class="ad-kartu-isi">
         <div class="ad-kartu-atas">
@@ -99,7 +97,6 @@
     </div>
 </section>
 
-{{-- Tabel Rincian Transaksi Pendapatan --}}
 <section class="ad-kartu">
     <div class="ad-kartu-kepala" style="padding-bottom:1rem;border-bottom:1px solid var(--garis);">
         <div>

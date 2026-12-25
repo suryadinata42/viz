@@ -14,7 +14,6 @@
 <body>
 
     <div class="login-card">
-        {{-- Panel Branding Kiri --}}
         <div class="panel">
             <a href="{{ route('publik.beranda') }}" class="panel-logo" title="Kembali ke Beranda">
                 <img src="{{ asset('assets/images/Logo.png') }}" alt="Viz3D">
@@ -26,7 +25,6 @@
             </div>
         </div>
 
-        {{-- Sisi Formulir Kanan --}}
         <div class="sisi-form">
             <div class="form-isi">
                 <a href="{{ route('publik.beranda') }}" class="kembali">
@@ -75,7 +73,6 @@
                     <button type="submit" class="tombol-masuk">Masuk</button>
                 </form>
 
-                {{-- Pintasan Akun Seeder untuk Pengujian Cepat --}}
                 <div class="pemisah">Akun Demo Seeder (Sandi: password)</div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:.45rem;">
                     <button type="button" class="btn-isi-demo" data-user="klien1"

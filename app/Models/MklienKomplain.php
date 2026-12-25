@@ -7,10 +7,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Modul #10 — Mengajukan & Memantau Komplain (Role Klien: S4-7-a & S4-7-c).
- * 100% Query Builder (DB::table) — tanpa Eloquent ORM.
- */
 class MklienKomplain
 {
     public const STATUS_DITERIMA = 'Diterima';
@@ -24,20 +20,6 @@ class MklienKomplain
             return Schema::hasTable($namaTabel);
         } catch (\Throwable $e) {
             return false;
-        }
-    }
-
-    private function formatWaktu(?string $waktu): string
-    {
-        if (!$waktu) {
-            return '-';
-        }
-        try {
-            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            $c = Carbon::parse($waktu);
-            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y') . ', ' . $c->format('H:i') . ' WIB';
-        } catch (\Throwable $e) {
-            return $waktu;
         }
     }
 
@@ -56,17 +38,6 @@ class MklienKomplain
         return 'file';
     }
 
-    /**
-     * Hasilkan nomor tiket komplain otomatis berurutan: KMP-YYMM0001 (terpusat via Viz3dHelper).
-     */
-    public function buatNoTiket(): string
-    {
-        return buatKodeOtomatis('komplain', 'no_tiket', 'KMP-', true, 4);
-    }
-
-    /**
-     * Ambil daftar pesanan milik klien yang memenuhi syarat untuk diajukan komplain.
-     */
     public function ambilPesananLayakKomplain(int $idKlien): array
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -126,9 +97,6 @@ class MklienKomplain
         }
     }
 
-    /**
-     * Ambil seluruh daftar komplain milik klien login dengan dukungan pencarian & filter status.
-     */
     public function ambilDaftarKomplainKlien(int $idKlien, ?string $cari = null, ?string $status = null): array
     {
         if (!$this->tabelTersedia('komplain')) {
@@ -195,7 +163,7 @@ class MklienKomplain
                         'tindakan_admin'    => $row->tindakan_admin,
                         'ada_bukti'         => $adaBukti,
                         'bukti_nama'        => $adaBukti ? basename($row->bukti_lampiran) : null,
-                        'tanggal'           => $this->formatWaktu($row->created_at),
+                        'tanggal'           => formatWaktuIndo($row->created_at),
                     ];
                 })->all();
         } catch (\Throwable $e) {
@@ -203,9 +171,6 @@ class MklienKomplain
         }
     }
 
-    /**
-     * Ambil detail lengkap 1 komplain milik klien login berdasarkan ID komplain.
-     */
     public function ambilDetailKomplain(int $idKlien, int $idKomplain): ?array
     {
         if (!$this->tabelTersedia('komplain')) {
@@ -254,14 +219,11 @@ class MklienKomplain
             'bukti_url'         => $adaBukti ? asset($row->bukti_lampiran) : null,
             'bukti_tipe'        => $adaBukti ? $this->deteksiTipeBukti($row->bukti_lampiran) : 'none',
             'bukti_unduh_url'   => $adaBukti ? route('klien.komplain.bukti', (int) $row->id) : null,
-            'tanggal'           => $this->formatWaktu($row->created_at),
-            'diperbarui'        => $this->formatWaktu($row->updated_at),
+            'tanggal'           => formatWaktuIndo($row->created_at),
+            'diperbarui'        => formatWaktuIndo($row->updated_at),
         ];
     }
 
-    /**
-     * Cari baris mentah komplain milik klien (untuk verifikasi kepemilikan saat unduh bukti).
-     */
     public function cariMilikKlien(int $idKlien, int $idKomplain): ?object
     {
         if (!$this->tabelTersedia('komplain')) {
@@ -274,9 +236,6 @@ class MklienKomplain
             ->first();
     }
 
-    /**
-     * Cari pesanan milik klien login untuk verifikasi kepemilikan sebelum mengajukan komplain.
-     */
     public function cariPesananMilikKlien(int $idKlien, int $idPesanan): ?object
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -289,9 +248,6 @@ class MklienKomplain
             ->first();
     }
 
-    /**
-     * Cek apakah pesanan sudah memiliki tiket komplain aktif (Diterima / Diproses).
-     */
     public function cekKomplainAktifPesanan(int $idPesanan): ?object
     {
         if (!$this->tabelTersedia('komplain')) {
@@ -304,12 +260,9 @@ class MklienKomplain
             ->first();
     }
 
-    /**
-     * Simpan pengajuan komplain baru ke tabel komplain & catat log ke riwayat_status_pesanan.
-     */
     public function simpanKomplain(array $data): array
     {
-        $noTiket = $this->buatNoTiket();
+        $noTiket = $data['no_tiket'];
         $sekarang = now();
 
         $idKomplain = (int) DB::transaction(function () use ($data, $noTiket, $sekarang) {

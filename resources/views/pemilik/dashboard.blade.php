@@ -23,7 +23,6 @@
     </div>
 </div>
 
-{{-- 5 Kartu Statistik Utama sesuai Wireframe #14 menggunakan kelas native .ad-kpi-grid.lima --}}
 <div class="ad-kpi-grid lima">
     <div class="ad-kpi">
         <div class="lbl"><i class="fa-solid fa-box-open"></i> TOTAL PESANAN</div>
@@ -52,7 +51,6 @@
     </div>
 </div>
 
-{{-- Grafik Tren Pesanan & Pendapatan --}}
 <section class="ad-kartu ad-blok">
     <div class="ad-kartu-isi">
         <div class="ad-kartu-atas">
@@ -77,7 +75,6 @@
     </div>
 </section>
 
-{{-- Tabel Ringkasan Proyek Terbaru --}}
 <section class="ad-kartu">
     <div class="ad-kartu-kepala" style="padding-bottom:1rem;border-bottom:1px solid var(--garis);">
         <div>

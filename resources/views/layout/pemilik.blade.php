@@ -19,7 +19,6 @@
 <body class="bg-gradasi">
 <div class="ad-page">
 
-    {{-- Top bar PANEL PEMILIK sesuai wireframe Proses #14 --}}
     <header class="ad-top">
         <a href="{{ route('pemilik.dashboard') }}" class="ad-logo" title="Panel Pemilik Viz3D">
             <img src="{{ asset('assets/images/Logo.png') }}" alt="Viz3D">
@@ -43,7 +42,6 @@
     </header>
 
     <div class="ad-layout">
-        {{-- Sidebar MENU PEMILIK (5 menu Read-Only) --}}
         <aside class="ad-nav" aria-label="Menu Pemilik">
             <div class="ad-nav-judul">MENU PEMILIK</div>
             <ul>
@@ -85,7 +83,6 @@
             </ul>
         </aside>
 
-        {{-- Area konten utama (Read-Only) --}}
         <main class="ad-main">
             <nav aria-label="Breadcrumb">
                 <ol class="ad-breadcrumb">

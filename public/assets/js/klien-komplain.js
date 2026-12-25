@@ -1,8 +1,3 @@
-/* ==========================================================================
-   Viz3D — Modul #10: Komplain Saya & Pengajuan Komplain (100% Data MySQL)
-   - S4-7-a : Form Pengajuan Komplain + Preview Bukti + Konfirmasi Kirim
-   - S4-7-c : Pencarian, Filter Status, & Modal Detail Tanggapan Admin
-   ========================================================================== */
 (function () {
     'use strict';
 
@@ -91,14 +86,12 @@
             });
         }
 
-        /* ---------------- 1. Tutup Banner Sukses ---------------- */
         if (btnTutupBanner && bannerSukses) {
             btnTutupBanner.addEventListener('click', function () {
                 bannerSukses.hidden = true;
             });
         }
 
-        /* ---------------- 2. Pencarian & Filter Status (S4-7-c) ---------------- */
         function saringKomplain() {
             if (barisKomplain.length === 0) return;
             var kata = (inputCari ? inputCari.value : '').trim().toLowerCase();
@@ -124,7 +117,6 @@
         if (inputCari) inputCari.addEventListener('input', saringKomplain);
         if (selectStatus) selectStatus.addEventListener('change', saringKomplain);
 
-        /* ---------------- 3. Modal Pengajuan Komplain & Sinkron No. Pesanan ---------------- */
         function perbaruiJudulPesananModal() {
             if (!selectPesanan || !labelNoModal) return;
             var opt = selectPesanan.options[selectPesanan.selectedIndex];
@@ -144,7 +136,6 @@
             });
         }
 
-        /* ---------------- 4. Unggah Bukti File Pendukung + Preview ---------------- */
         function bersihkanFileBukti() {
             fileTerpilih = null;
             if (previewObjectUrl) {
@@ -246,7 +237,6 @@
             });
         }
 
-        /* ---------------- 5. Validasi Awal -> Konfirmasi Kirim Komplain (Wireframe 10) ---------------- */
         if (btnLanjutKonf) {
             btnLanjutKonf.addEventListener('click', function () {
                 var idPsn = selectPesanan ? selectPesanan.value : '';
@@ -277,7 +267,6 @@
             });
         }
 
-        /* ---------------- 6. Modal Detail Komplain & Tanggapan Admin (AJAX MySQL) ---------------- */
         async function bukaDetailKomplain(id) {
             if (!dlgDetail || !isiDetail) return;
             if (judulDetail) judulDetail.textContent = 'Detail Komplain';
@@ -350,7 +339,6 @@
             });
         });
 
-        /* ---------------- 7. Tutup Semua Dialog ---------------- */
         document.querySelectorAll('[data-tutup-km-dlg]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 var target = document.getElementById(btn.getAttribute('data-tutup-km-dlg'));
@@ -365,7 +353,6 @@
             });
         });
 
-        /* ---------------- 8. Buka Otomatis Modal jika ada ?pesanan_id atau Error Validasi ---------------- */
         if (bukaModalError || (praPilihId !== '' && selectPesanan && selectPesanan.value !== '')) {
             perbaruiJudulPesananModal();
             bukaDialog(dlgAjukan);

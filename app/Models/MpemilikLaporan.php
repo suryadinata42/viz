@@ -6,10 +6,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Modul #14 — Laporan & Dashboard Ringkasan Bisnis (Role Pemilik / Read-Only).
- * 100% Query Builder (DB::table) — tanpa Eloquent ORM.
- */
 class MpemilikLaporan
 {
     private function tabelTersedia(string $namaTabel): bool
@@ -21,37 +17,6 @@ class MpemilikLaporan
         }
     }
 
-    private function formatWaktu(?string $waktu): string
-    {
-        if (!$waktu) {
-            return '-';
-        }
-        try {
-            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            $c = Carbon::parse($waktu);
-            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y') . ', ' . $c->format('H:i');
-        } catch (\Throwable $e) {
-            return $waktu;
-        }
-    }
-
-    private function formatTanggal(?string $tgl): string
-    {
-        if (!$tgl) {
-            return '-';
-        }
-        try {
-            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            $c = Carbon::parse($tgl);
-            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y');
-        } catch (\Throwable $e) {
-            return $tgl;
-        }
-    }
-
-    /**
-     * Terjemahkan kode periode dropdown menjadi rentang [dari, sampai, label].
-     */
     public function rentangPeriode(string $periode): array
     {
         $sekarang = Carbon::now();
@@ -85,9 +50,6 @@ class MpemilikLaporan
         };
     }
 
-    /**
-     * Ambil peta persentase komisi per id_user desainer (dari users & fallback kelola_desainer).
-     */
     private function ambilPetaKomisiDesainer(): array
     {
         $peta = [];
@@ -100,7 +62,6 @@ class MpemilikLaporan
 
             foreach ($rows as $r) {
                 $persen = (int) ($r->komisi_persen ?? 0);
-                // Komisi desainer diterapkan bagi freelance atau desainer yang memiliki komisi_persen tercatat
                 if ($persen > 0) {
                     $peta[(int) $r->id] = $persen;
                 }
@@ -125,9 +86,6 @@ class MpemilikLaporan
         return $peta;
     }
 
-    /**
-     * Hitung total nominal refund pada rentang tanggal dari tabel komplain (tindakan_admin = 'Proses Refund').
-     */
     private function hitungTotalRefund(?string $dari, ?string $sampai): int
     {
         if (!$this->tabelTersedia('komplain') || !Schema::hasColumn('komplain', 'nominal_refund')) {
@@ -148,9 +106,6 @@ class MpemilikLaporan
         return (int) ($q->sum('nominal_refund') ?? 0);
     }
 
-    /**
-     * S1-3-a: Data lengkap DASHBOARD RINGKASAN BISNIS (5 KPI + Grafik Tren + Proyek Terbaru).
-     */
     public function ambilDashboard(string $periode = 'bulan_ini'): array
     {
         $rentang = $this->rentangPeriode($periode);
@@ -195,7 +150,6 @@ class MpemilikLaporan
                 $komisiDesainer += (int) round($harga * ($persen / 100));
             }
 
-            // Susun data grafik batang tren pesanan & pendapatan (bulanan jika tahun_ini/semua, harian jika lainnya)
             $modeBulanan = in_array($periode, ['tahun_ini', 'semua'], true);
             $semuaPeriode = (clone $qBase)
                 ->select('created_at', 'total_harga', 'status_pengerjaan', 'status_bayar')
@@ -224,7 +178,6 @@ class MpemilikLaporan
                 $grafik['pendapatan'][] = $item['pendapatan'];
             }
 
-            // Ringkasan Proyek Terbaru (maks. 8 terbaru dalam periode)
             $qTerbaru = DB::table('pesanan')
                 ->leftJoin('katalog_layanan', 'pesanan.id_layanan', '=', 'katalog_layanan.id')
                 ->leftJoin('users as klien', 'pesanan.id_klien', '=', 'klien.id')
@@ -272,7 +225,6 @@ class MpemilikLaporan
             $komplainAktif = (int) $qKomp->count();
         }
 
-        // Omzet kotor dikurangi refund secara otomatis (S1-2-d), dan keuntungan bersih
         $omzetKotor       = max(0, $omzetSelesai - $pengembalianDana);
         $keuntunganBersih = max(0, $omzetSelesai - $komisiDesainer - $pengembalianDana - $biayaOperasional);
 
@@ -289,9 +241,6 @@ class MpemilikLaporan
         ];
     }
 
-    /**
-     * S1-1-a s/d S1-1-d: LAPORAN JUMLAH PESANAN (Harian, Bulanan, 4 Kartu Status, & Rincian Kategori Layanan).
-     */
     public function ambilLaporanPemesanan(?string $dari = null, ?string $sampai = null, ?string $cari = null): array
     {
         $pesananHariIni  = 0;
@@ -375,9 +324,6 @@ class MpemilikLaporan
         ];
     }
 
-    /**
-     * S1-2-a s/d S1-2-d: LAPORAN KEUANGAN (Omzet Kotor, Komisi Desainer, Refund, Biaya Operasional, Laba Bersih).
-     */
     public function ambilLaporanKeuangan(?string $dari = null, ?string $sampai = null, ?string $cari = null): array
     {
         $totalOmzetKotor  = 0;
@@ -441,12 +387,11 @@ class MpemilikLaporan
                     'persen_komisi'   => $persen,
                     'omzet_masuk'     => $omzet,
                     'potongan_komisi' => $komisi,
-                    'tanggal'         => $this->formatTanggal($row->created_at),
+                    'tanggal'         => formatTanggalIndo($row->created_at),
                 ];
             })->all();
         }
 
-        // Laba bersih otomatis berkurang oleh komisi desainer, refund, dan biaya operasional (S1-2-b & S1-2-d)
         $omzetSetelahRefund    = max(0, $totalOmzetKotor - $pengembalianDana);
         $totalKeuntunganBersih = max(0, $totalOmzetKotor - $komisiDesainer - $pengembalianDana - $biayaOperasional);
 
@@ -461,9 +406,6 @@ class MpemilikLaporan
         ];
     }
 
-    /**
-     * S1-4-a & S1-4-b: PANTAU STATUS PROYEK (otomatis menandai proyek melewati deadline).
-     */
     public function ambilStatusProyek(?string $cari = null): array
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -518,16 +460,13 @@ class MpemilikLaporan
                 'nama_proyek'=> $r->nama_proyek ?: '-',
                 'klien'      => $r->nama_klien ?: 'Klien Viz3D',
                 'desainer'   => $r->nama_desainer ?: 'Belum Ditugaskan',
-                'deadline'   => $this->formatTanggal($r->deadline),
+                'deadline'   => formatTanggalIndo($r->deadline),
                 'status'     => $status,
                 'terlambat'  => $terlambat,
             ];
         })->all();
     }
 
-    /**
-     * S1-4-c & S1-4-d: RIWAYAT KOMPLAIN, REFUND & RE-ASSIGN (Filter Jenis, Periode, & Pencarian).
-     */
     public function ambilRiwayatKomplain(?string $jenis = 'semua', string $periode = 'semua', ?string $cari = null): array
     {
         if (!$this->tabelTersedia('komplain')) {
@@ -589,7 +528,7 @@ class MpemilikLaporan
                 'no_pesanan'          => $r->no_pesanan ?: '-',
                 'kategori'            => $r->kategori_komplain ?: 'Komplain',
                 'masalah'             => $r->deskripsi ?: '-',
-                'waktu'               => $this->formatWaktu($r->updated_at ?: $r->created_at),
+                'waktu'               => formatWaktuIndo($r->updated_at ?: $r->created_at),
                 'tindakan'            => $tindakan,
                 'status_komplain'     => $r->status_komplain ?: 'Diterima',
                 'keterangan_evaluasi' => $evaluasi,

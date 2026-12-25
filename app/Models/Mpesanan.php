@@ -6,10 +6,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Modul #4 — Pemesanan & Penugasan Desainer (S4-2-b, S4-8-a, S2-1-c, S4-2-d).
- * Menggunakan Query Builder (DB::table) sepenuhnya tanpa Eloquent ORM.
- */
 class Mpesanan
 {
     private const MAKS_BEBAN_DESAINER = 4;
@@ -23,9 +19,6 @@ class Mpesanan
         }
     }
 
-    /**
-     * Ambil seluruh layanan berstatus Aktif dari tabel katalog_layanan untuk Langkah 1.
-     */
     public function ambilLayananAktif(): Collection
     {
         if (!$this->tabelTersedia('katalog_layanan')) {
@@ -44,9 +37,6 @@ class Mpesanan
         }
     }
 
-    /**
-     * Ambil detail 1 layanan aktif berdasarkan ID.
-     */
     public function cariLayananById(int $id): ?object
     {
         if (!$this->tabelTersedia('katalog_layanan')) {
@@ -63,9 +53,6 @@ class Mpesanan
         }
     }
 
-    /**
-     * Hitung jumlah pesanan aktif per desainer dari tabel pesanan.
-     */
     private function hitungBebanPesananAktif(): array
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -85,9 +72,6 @@ class Mpesanan
         }
     }
 
-    /**
-     * S4-8-a: Ambil daftar desainer aktif & tersedia beserta beban pesanan aktifnya.
-     */
     public function ambilDesainerTersedia(): array
     {
         if (!$this->tabelTersedia('users')) {
@@ -127,21 +111,15 @@ class Mpesanan
         }
     }
 
-    /**
-     * S2-1-c: Penugasan desainer otomatis / validasi pilihan desainer klien.
-     * Mengembalikan ['id_desainer' => ?int, 'nama_desainer' => ?string, 'status_pengerjaan' => string].
-     */
     public function tetapkanDesainer(string $kategori, string $modeDesainer, ?int $idDesainerPilihan = null): array
     {
         $daftar = $this->ambilDesainerTersedia();
 
-        // Filter desainer yang sesuai keahlian dan bebannya belum penuh
         $kandidatCocok = array_values(array_filter($daftar, function ($d) use ($kategori) {
             return $d['pesanan_aktif'] < self::MAKS_BEBAN_DESAINER
                 && in_array($kategori, $d['spesialisasi'], true);
         }));
 
-        // 1. Jika Klien memilih sendiri dan desainer tersebut tersedia + belum penuh
         if ($modeDesainer === 'Pilih Sendiri' && $idDesainerPilihan !== null) {
             foreach ($kandidatCocok as $d) {
                 if ($d['id'] === $idDesainerPilihan) {
@@ -154,7 +132,6 @@ class Mpesanan
             }
         }
 
-        // 2. Penugasan Otomatis (atau fallback jika pilihan penuh): pilih beban kerja paling sedikit
         if (!empty($kandidatCocok)) {
             usort($kandidatCocok, fn ($a, $b) => $a['pesanan_aktif'] <=> $b['pesanan_aktif']);
             $terpilih = $kandidatCocok[0];
@@ -166,7 +143,6 @@ class Mpesanan
             ];
         }
 
-        // 3. Tidak ada desainer tersedia -> masuk antrean penugasan Admin
         return [
             'id_desainer'       => null,
             'nama_desainer'     => null,
@@ -174,17 +150,6 @@ class Mpesanan
         ];
     }
 
-    /**
-     * Hasilkan nomor pesanan otomatis berurutan: ORD-YYMM0001 (terpusat via Viz3dHelper).
-     */
-    public function buatNoPesanan(): string
-    {
-        return buatKodeOtomatis('pesanan', 'no_pesanan', 'ORD-', true, 4);
-    }
-
-    /**
-     * Validasi apakah ID user klien benar-benar ada pada tabel users.
-     */
     public function cariKlienValidById(int $idKlien): ?int
     {
         if ($idKlien <= 0 || !$this->tabelTersedia('users')) {
@@ -199,9 +164,6 @@ class Mpesanan
         return $row ? (int) $row->id : null;
     }
 
-    /**
-     * Ambil ID klien fallback (user level 'klien' pertama) saat pengujian tanpa sesi login.
-     */
     public function ambilIdKlienFallback(): ?int
     {
         if (!$this->tabelTersedia('users')) {
@@ -221,17 +183,9 @@ class Mpesanan
         return $userPertama ? (int) $userPertama->id : null;
     }
 
-    /**
-     * Simpan pesanan baru, pembayaran terverifikasi, dan log awal riwayat_status_pesanan dalam satu transaksi DB.
-     */
     public function simpanPesananLengkap(array $dataPesanan, array $dataPembayaran, string $keteranganRiwayat): int
     {
         return (int) DB::transaction(function () use ($dataPesanan, $dataPembayaran, $keteranganRiwayat) {
-            // Pastikan nomor pesanan selalu terisi & bebas duplikat dalam transaksi (lockForUpdate)
-            if (empty($dataPesanan['no_pesanan']) || DB::table('pesanan')->where('no_pesanan', $dataPesanan['no_pesanan'])->exists()) {
-                $dataPesanan['no_pesanan'] = $this->buatNoPesanan();
-            }
-
             $idPesanan = (int) DB::table('pesanan')->insertGetId(array_merge($dataPesanan, [
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -253,9 +207,6 @@ class Mpesanan
         });
     }
 
-    /**
-     * Ambil data klien (nama & email) untuk payload customer_details Midtrans.
-     */
     public function ambilDataKlienById(int $idKlien): ?object
     {
         if (!$this->tabelTersedia('users')) {
@@ -268,9 +219,6 @@ class Mpesanan
             ->first();
     }
 
-    /**
-     * Cari data pesanan berdasarkan no_pesanan beserta nama desainer (jika sudah ditugaskan).
-     */
     public function cariPesananByNo(string $noPesanan): ?object
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -287,9 +235,6 @@ class Mpesanan
             ->first();
     }
 
-    /**
-     * Perbarui status pesanan menjadi Lunas & pembayaran menjadi Terverifikasi secara idempoten.
-     */
     public function tandaiPembayaranLunas(int $idPesanan, ?string $metodeMidtrans = null): void
     {
         DB::transaction(function () use ($idPesanan, $metodeMidtrans) {
@@ -322,9 +267,6 @@ class Mpesanan
         });
     }
 
-    /**
-     * Perbarui status pesanan & pembayaran saat transaksi Midtrans gagal/dibatalkan secara idempoten.
-     */
     public function tandaiPembayaranGagal(int $idPesanan, ?string $statusMidtrans = null, ?string $metodeMidtrans = null): void
     {
         DB::transaction(function () use ($idPesanan, $statusMidtrans, $metodeMidtrans) {

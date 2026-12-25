@@ -13,7 +13,6 @@
 </head>
 <body class="reg">
     <div class="login-card">
-        {{-- Panel Branding Kiri --}}
         <div class="panel">
             <a href="{{ route('publik.beranda') }}" class="panel-logo" title="Kembali ke Beranda">
                 <img src="{{ asset('assets/images/Logo.png') }}" alt="Viz3D">
@@ -24,7 +23,6 @@
             </div>
         </div>
 
-        {{-- Sisi Formulir Kanan --}}
         <div class="sisi-form">
             <div class="form-isi">
                 <a href="{{ route('publik.beranda') }}" class="kembali">
@@ -32,7 +30,6 @@
                     <span>Kembali ke Beranda</span>
                 </a>
 
-                {{-- Tab Pilihan Jenis Pendaftaran --}}
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-bottom:1.1rem;padding:.25rem;background:#f2f2f5;border-radius:12px;">
                     <a href="{{ route('register.klien') }}"
                        style="text-align:center;padding:.5rem;border-radius:9px;background:#000;color:#fff;font-size:.86rem;font-weight:600;text-decoration:none;">

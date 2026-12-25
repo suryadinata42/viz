@@ -26,7 +26,6 @@
 @section('konten')
 <div id="halamanDetailTugas" data-no="{{ $tugas['no_pesanan'] }}">
 
-    {{-- Tombol Kembali Ke Daftar Tugas sesuai Wireframe 6 Bawah --}}
     <div style="margin-bottom:.85rem;">
         <a href="{{ route('desainer.tugas') }}" class="ad-btn garis kecil">
             <i class="fa-solid fa-arrow-left"></i>
@@ -45,10 +44,8 @@
         </div>
     </div>
 
-    {{-- Layout 2 Kolom sesuai Wireframe 6 Bawah --}}
     <div class="ad-dua-kolom">
 
-        {{-- ==================== PANEL KIRI: BRIEF & REFERENSI PESANAN (S3-1-b) ==================== --}}
         <section class="ad-kartu ad-kartu-isi" aria-labelledby="judulBriefTugas">
             <h2 class="ad-kartu-judul" id="judulBriefTugas">BRIEF &amp; REFERENSI PESANAN</h2>
 
@@ -117,10 +114,8 @@
             </div>
         </section>
 
-        {{-- ==================== PANEL KANAN: UPDATE STATUS & UNGGAH HASIL AWAL ==================== --}}
         <div style="display:flex;flex-direction:column;gap:1rem;">
 
-            {{-- Panel Kanan Atas: UPDATE STATUS (S3-2-a) --}}
             <section class="ad-kartu ad-kartu-isi" aria-labelledby="judulUpdateStatus">
                 <h2 class="ad-kartu-judul" id="judulUpdateStatus">UPDATE STATUS</h2>
 
@@ -165,7 +160,6 @@
                 </form>
             </section>
 
-            {{-- Panel Kanan Bawah: UNGGAH HASIL AWAL (S3-3-a) --}}
             <section class="ad-kartu ad-kartu-isi" aria-labelledby="judulUnggahHasilAwal">
                 <h2 class="ad-kartu-judul" id="judulUnggahHasilAwal">UNGGAH HASIL AWAL</h2>
 
@@ -220,7 +214,6 @@
         </div>
     </div>
 
-    {{-- ==================== MODAL PRATINJAU HASIL AWAL ==================== --}}
     <dialog class="ad-dlg" id="modalPreviewHasilAwal" aria-labelledby="judulModalPreview">
         <div class="ad-dlg-bungkus">
             <div class="ad-dlg-kepala">

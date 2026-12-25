@@ -1,4 +1,3 @@
-/* Viz3D — Interaksi Halaman Revisi Dari Klien (Desainer — S3-4-a & S3-4-b) */
 (function () {
     'use strict';
 
@@ -19,13 +18,11 @@
 
         var barisTabel = tabel ? Array.from(tabel.querySelectorAll('tbody tr')) : [];
 
-        // Modal 1: CATATAN REVISI
         var dlgCatatan = document.getElementById('dlgCatatanRevisi');
         var btnUnduhLampiran = document.getElementById('btnUnduhLampiranKlien');
         var btnLihatBriefAwal = document.getElementById('btnLihatBriefAwal');
         var btnLihatHasilAwal = document.getElementById('btnLihatHasilAwal');
 
-        // Modal 2: UNGGAH HASIL REVISI
         var dlgUnggah = document.getElementById('dlgUnggahRevisi');
         var formUnggah = document.getElementById('formUnggahRevisi');
         var zonaUnggah = document.getElementById('zonaUnggahRevisi');
@@ -36,7 +33,6 @@
         var teksProgres = document.getElementById('teksProgresRevisi');
         var inputCatatanDesainer = document.getElementById('catatanDesainerRevisi');
 
-        // State aktif
         var barisAktifDetail = null;
         var barisAktifUnggah = null;
         var fileTerpilih = null;
@@ -44,7 +40,6 @@
         var progresUnggah = 0;
         var timerUnggah = null;
 
-        // ==================== Utilitas Toast & Dialog ====================
         function toast(icon, title) {
             if (typeof Swal === 'undefined') return;
             Swal.fire({
@@ -80,7 +75,6 @@
             });
         });
 
-        // ==================== Tutup Banner Notifikasi Pojok Kanan Atas ====================
         document.querySelectorAll('[data-tutup-notif]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 var card = btn.closest('.ad-notif-float');
@@ -93,7 +87,6 @@
             });
         });
 
-        // ==================== Filter & Pencarian Tabel Revisi ====================
         function terapkanFilter() {
             var kueri = (inputCari ? inputCari.value : '').trim().toLowerCase();
             var status = selectStatus ? selectStatus.value : 'Semua';
@@ -144,7 +137,6 @@
             });
         }
 
-        // ==================== Modal 1: CATATAN REVISI (S3-4-a) ====================
         function bukaModalCatatan(tr) {
             if (!dlgCatatan || !tr) return;
             barisAktifDetail = tr;
@@ -227,7 +219,6 @@
             });
         }
 
-        // ==================== Modal 2: UNGGAH HASIL REVISI (S3-4-b) ====================
         function resetFormUnggah() {
             if (timerUnggah) {
                 clearInterval(timerUnggah);
@@ -319,7 +310,6 @@
             }
             if (teksProgres) teksProgres.textContent = '0 %';
 
-            // Simulasi progres unggah bertahap 0% -> 100%
             timerUnggah = setInterval(function () {
                 progresUnggah = Math.min(100, progresUnggah + 20);
                 if (barProgres) barProgres.value = progresUnggah;
@@ -446,7 +436,6 @@
             });
         }
 
-        // ==================== Binding Tombol Aksi di Tabel ====================
         barisTabel.forEach(function (tr) {
             var btnDet = tr.querySelector('[data-buka-detail-revisi]');
             var btnUp = tr.querySelector('[data-buka-unggah-revisi]');
@@ -463,7 +452,6 @@
             }
         });
 
-        // Inisialisasi hitungan awal
         terapkanFilter();
     });
 })();

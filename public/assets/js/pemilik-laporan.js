@@ -1,4 +1,3 @@
-/* Panel Pemilik — Chart.js, validasi rentang tanggal, dan pencarian cepat tabel (100% data MySQL, tanpa dummy/localStorage) */
 (function () {
     'use strict';
 

@@ -7,10 +7,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Modul #13 — Mengunduh Hasil Final (Role Klien: S4-6-a & S4-5).
- * Menggunakan Query Builder (DB::table) sepenuhnya tanpa Eloquent ORM.
- */
 class MklienHasilFinal
 {
     private function tabelTersedia(string $namaTabel): bool
@@ -19,20 +15,6 @@ class MklienHasilFinal
             return Schema::hasTable($namaTabel);
         } catch (\Throwable $e) {
             return false;
-        }
-    }
-
-    private function formatWaktu(?string $waktu): string
-    {
-        if (!$waktu) {
-            return '-';
-        }
-        try {
-            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            $c = Carbon::parse($waktu);
-            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y') . ', ' . $c->format('H:i') . ' WIB';
-        } catch (\Throwable $e) {
-            return $waktu;
         }
     }
 
@@ -63,9 +45,6 @@ class MklienHasilFinal
         return 'file';
     }
 
-    /**
-     * Urai isi kolom file_hasil_final (bisa berupa 1 path string atau JSON array path).
-     */
     public function uraiDaftarFile(?string $nilai): array
     {
         if (!$nilai || trim($nilai) === '') {
@@ -83,9 +62,6 @@ class MklienHasilFinal
         return [$trimmed];
     }
 
-    /**
-     * Ambil daftar pesanan milik klien login yang sudah memiliki file hasil final / berstatus Selesai.
-     */
     public function ambilDaftarPesananFinal(int $idKlien): array
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -134,16 +110,13 @@ class MklienHasilFinal
                 'status'          => $row->status_pengerjaan,
                 'status_bayar'    => $row->status_bayar,
                 'rating_desainer' => isset($row->rating_desainer) ? (int) $row->rating_desainer : null,
-                'waktu'           => $this->formatWaktu($row->updated_at),
+                'waktu'           => formatWaktuIndo($row->updated_at),
             ])->all();
         } catch (\Throwable $e) {
             return [];
         }
     }
 
-    /**
-     * Cari baris mentah pesanan milik klien untuk verifikasi kepemilikan ketat.
-     */
     public function cariMilikKlien(int $idKlien, int $idPesanan): ?object
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -156,9 +129,6 @@ class MklienHasilFinal
             ->first();
     }
 
-    /**
-     * Ambil detail lengkap 1 pesanan final milik klien beserta metadata file fisik & riwayat.
-     */
     public function ambilDetailHasilFinal(int $idKlien, int $idPesanan): ?array
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -222,7 +192,6 @@ class MklienHasilFinal
             }
         }
 
-        // Fallback pratinjau dari hasil revisi / hasil awal jika file final berupa arsip (.zip/.blend/.obj)
         foreach ([$row->file_hasil_revisi ?? '', $row->file_hasil_awal ?? ''] as $cand) {
             $c = trim((string) $cand);
             if ($c !== '' && File::exists(public_path($c))) {
@@ -261,9 +230,9 @@ class MklienHasilFinal
             'desainer'            => $row->nama_desainer ?: 'Tim Viz3D',
             'spesialisasi'        => $row->spesialisasi_desainer ?: 'Desainer Viz3D Studio',
             'catatan'             => trim((string) ($row->catatan_hasil_final ?? '')) ?: 'File master hasil final telah disiapkan oleh desainer dan siap diunduh.',
-            'waktu_unggah'        => $this->formatWaktu($row->waktu_selesai ?? $row->updated_at),
+            'waktu_unggah'        => formatWaktuIndo($row->waktu_selesai ?? $row->updated_at),
             'jumlah_unduh'        => (int) ($row->jumlah_unduh_final ?? 0),
-            'terakhir_diunduh'    => !empty($row->terakhir_diunduh_at ?? null) ? $this->formatWaktu($row->terakhir_diunduh_at) : null,
+            'terakhir_diunduh'    => !empty($row->terakhir_diunduh_at ?? null) ? formatWaktuIndo($row->terakhir_diunduh_at) : null,
             'rating_desainer'     => isset($row->rating_desainer) ? (int) $row->rating_desainer : null,
             'ulasan_desainer'     => (string) ($row->ulasan_desainer ?? ''),
             'total_ukuran_teks'   => $this->formatUkuranBytes($totalBytes),
@@ -272,9 +241,6 @@ class MklienHasilFinal
         ];
     }
 
-    /**
-     * Ambil path file hasil final pada indeks tertentu untuk proses download.
-     */
     public function ambilPathFileFinal(int $idKlien, int $idPesanan, int $index = 0): ?string
     {
         $pesanan = $this->cariMilikKlien($idKlien, $idPesanan);
@@ -286,9 +252,6 @@ class MklienHasilFinal
         return $daftar[$index] ?? ($daftar[0] ?? null);
     }
 
-    /**
-     * Catat aktivitas pengunduhan file hasil final oleh klien ke pesanan & riwayat_status_pesanan.
-     */
     public function catatPengunduhan(int $idKlien, int $idPesanan, string $namaFile): void
     {
         DB::transaction(function () use ($idKlien, $idPesanan, $namaFile) {
@@ -316,9 +279,6 @@ class MklienHasilFinal
         });
     }
 
-    /**
-     * Cek kelayakan pemberian rating untuk pesanan (harus Selesai / ada file final, dan belum pernah diberi rating).
-     */
     public function cekKelayakanRating(object $pesanan): array
     {
         $adaFileFinal = !empty($this->uraiDaftarFile($pesanan->file_hasil_final ?? null));
@@ -341,9 +301,6 @@ class MklienHasilFinal
         return ['boleh' => true, 'pesan' => null];
     }
 
-    /**
-     * S4-5: Simpan rating & ulasan klien untuk desainer ke tabel pesanan + log riwayat.
-     */
     public function simpanRating(int $idKlien, int $idPesanan, int $rating, ?string $ulasan = null): ?string
     {
         $pesanan = $this->cariMilikKlien($idKlien, $idPesanan);

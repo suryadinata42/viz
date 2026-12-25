@@ -14,7 +14,6 @@
 <body class="reg">
 
     <div class="login-card">
-        {{-- Panel Branding Kiri --}}
         <div class="panel">
             <a href="{{ route('publik.beranda') }}" class="panel-logo" title="Kembali ke Beranda">
                 <img src="{{ asset('assets/images/Logo.png') }}" alt="Viz3D">
@@ -26,7 +25,6 @@
             </div>
         </div>
 
-        {{-- Sisi Formulir Kanan --}}
         <div class="sisi-form">
             <div class="form-isi">
                 <a href="{{ route('publik.beranda') }}" class="kembali">
@@ -34,7 +32,6 @@
                     <span>Kembali ke Beranda</span>
                 </a>
 
-                {{-- Tab Pilihan Jenis Pendaftaran --}}
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-bottom:1rem;padding:.25rem;background:#f2f2f5;border-radius:12px;">
                     <a href="{{ route('register.klien') }}"
                        style="text-align:center;padding:.5rem;border-radius:9px;color:#444;font-size:.86rem;font-weight:600;text-decoration:none;">
@@ -98,7 +95,6 @@
                         @enderror
                     </div>
 
-                    {{-- Pilihan Bidang Spesialisasi --}}
                     <div class="field">
                         <label>Bidang Spesialisasi (Boleh pilih keduanya)</label>
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.55rem;">
@@ -121,7 +117,6 @@
                         @enderror
                     </div>
 
-                    {{-- Unggah Pas Foto Desainer --}}
                     <div class="field">
                         <label for="pas_foto">Unggah Pas Foto</label>
                         <div style="display:flex;align-items:center;gap:.75rem;">
@@ -139,7 +134,6 @@
                         @enderror
                     </div>
 
-                    {{-- Unggah 1-3 Sampel Portofolio / CV --}}
                     <div class="field">
                         <label for="sampel_portofolio">Unggah Sampel Portofolio / CV (1 – 3 File)</label>
                         <input type="file" id="sampel_portofolio" name="sampel_portofolio[]" multiple

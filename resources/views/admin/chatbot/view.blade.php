@@ -2,31 +2,9 @@
 
 @section('judul', 'Kelola Chatbot')
 
-@php
-    // Data Status & Tanya Jawab ChatBot dari Basis Data (S2-3-a & S2-3-b)
-    $statusChatbot = [
-        'aktif' => isset($statusChatbotDb) ? (bool) $statusChatbotDb->is_aktif : true,
-        'waktu' => isset($statusChatbotDb->updated_at)
-            ? tanggalIndo($statusChatbotDb->updated_at, true)
-            : '-',
-    ];
-
-    $daftarFaqAdmin = collect($daftarFaqDb ?? [])->map(function ($row) {
-        return [
-            'id'         => $row->id,
-            'pertanyaan' => $row->pertanyaan ?? '-',
-            'jawaban'    => $row->jawaban ?? '-',
-            'waktu'      => isset($row->updated_at)
-                ? tanggalIndo($row->updated_at, true)
-                : '-',
-        ];
-    })->all();
-@endphp
-
 @section('konten')
 <div id="halamanAdminChatbot">
 
-    {{-- Header Halaman sesuai Wireframe 1 Tengah Kiri --}}
     <div class="ad-judul-halaman">
         <div>
             <h1>KELOLA Chatbot</h1>
@@ -34,7 +12,6 @@
         </div>
     </div>
 
-    {{-- ===== Kartu Kontrol Status Chatbot (S2-3-b) ===== --}}
     <section class="ad-kartu ad-status" aria-labelledby="judulStatusChatbot">
         <div class="ad-status-ikon">
             <i class="fa-solid fa-robot"></i>
@@ -69,7 +46,6 @@
         </form>
     </section>
 
-    {{-- ===== Tabel Data Tanya Jawab (S2-3-a) ===== --}}
     <section class="ad-kartu" aria-labelledby="judulDataTanyaJawab">
         <div class="ad-kartu-kepala">
             <div>
@@ -133,7 +109,6 @@
         </div>
     </section>
 
-    {{-- Form Tersembunyi untuk Hapus FAQ Chatbot ke Database (DELETE) --}}
     <form id="formHapusFaqAdmin" action="" method="POST" style="display:none;">
         @csrf
         @method('DELETE')

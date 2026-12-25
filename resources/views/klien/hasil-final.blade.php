@@ -14,7 +14,6 @@
       data-rating-flash="{{ $ratingTersimpanFlash ? '1' : '0' }}"
       data-url-komplain="{{ !empty($pesananFinal['id']) ? route('klien.komplain', ['pesanan_id' => $pesananFinal['id']]) : route('klien.komplain') }}">
 
-    {{-- Navigasi Atas & Judul Halaman sesuai Wireframe 13 --}}
     <div class="hf-header-bar">
         <div class="th-header" style="margin-bottom:0;">
             <a href="{{ route('klien.pesanan.lacak') }}" class="btn-batal" style="min-height:36px;font-size:.86rem;">
@@ -54,7 +53,6 @@
             </div>
         </section>
     @else
-        {{-- Banner Alasan Saat Syarat Unduh Belum Terpenuhi (S4-6-a) --}}
         @if (!$pesananFinal['bisa_unduh'])
             <div class="hf-banner-kunci" id="bannerKondisiBelumTerpenuhi" role="alert">
                 <i class="fa-solid fa-triangle-exclamation"></i>
@@ -71,15 +69,12 @@
             </div>
         @endif
 
-        {{-- ==================== TATA LETAK 2 KOLOM sesuai Wireframe 13 ==================== --}}
         <div class="th-grid">
 
-            {{-- SISI KIRI: Pratinjau Utama + Pendukung + Download Semua + Note + Daftar File Final --}}
             <section class="th-card" aria-label="Pratinjau dan File Hasil Final">
                 <div class="th-card__body">
                     @php $mediaUtama = $pesananFinal['media'][0] ?? null; @endphp
 
-                    {{-- Pratinjau Gambar / 3D Utama --}}
                     <div class="th-preview-utama" id="kotakPreviewFinal">
                         @if ($mediaUtama && $mediaUtama['tipe'] === 'image')
                             <img src="{{ $mediaUtama['url'] }}"
@@ -105,7 +100,6 @@
                         @endif
                     </div>
 
-                    {{-- Pratinjau Pendukung --}}
                     @if (count($pesananFinal['media']) > 1)
                         <div class="th-thumbs" id="daftarThumbFinal">
                             @foreach (array_slice($pesananFinal['media'], 0, 2) as $idx => $m)
@@ -124,7 +118,6 @@
                         </div>
                     @endif
 
-                    {{-- Baris Tombol Download Semua & Ajukan Komplain --}}
                     <div class="hf-aksi-utama">
                         <button type="button" class="hf-btn-download-all" id="btnDownloadSemua"
                                 @disabled(!$pesananFinal['bisa_unduh'])>
@@ -138,13 +131,11 @@
                         </button>
                     </div>
 
-                    {{-- Note Penyerahan dari Desainer --}}
                     <div class="th-note" style="margin-top:1.1rem;">
                         <strong>Note :</strong>
                         <p>{{ $pesananFinal['catatan'] }}</p>
                     </div>
 
-                    {{-- Daftar File Final Asli dari MySQL (diunggah Desainer pada Proses #12) --}}
                     <div class="hf-file-section">
                         <div class="hf-file-head">
                             <div>
@@ -200,10 +191,8 @@
                 </div>
             </section>
 
-            {{-- SISI KANAN: 2 Panel sesuai Wireframe 13 --}}
             <aside class="th-panel-stack" aria-label="Ringkasan Pemesanan dan Rating Desainer">
 
-                {{-- Panel 1: Ringkasan Pemesanan (No. Pemesanan) --}}
                 <section class="th-card">
                     <div class="th-card__head">
                         Ringkasan Pemesanan ({{ $pesananFinal['no_pesanan'] }})
@@ -239,7 +228,6 @@
                     </div>
                 </section>
 
-                {{-- Panel 2: Rating dan Ulasan Desainer (No. Pemesanan -> MySQL) --}}
                 <section class="th-card">
                     <div class="th-card__head">
                         Rating dan Ulasan Desainer ({{ $pesananFinal['no_pesanan'] }})
@@ -296,7 +284,6 @@
             </aside>
         </div>
 
-        {{-- ==================== POPUP KONFIRMASI Kirim Rating sesuai Wireframe 13 ==================== --}}
         <dialog class="dlg-publik" id="dlgKonfirmasiRating" style="width:min(440px,calc(100vw - 2rem));" aria-labelledby="judulDlgKonfirmasiRating">
             <div class="dlg-publik__head" style="border-bottom:0;padding-bottom:0;">
                 <span></span>

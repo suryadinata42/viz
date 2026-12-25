@@ -6,10 +6,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Modul #9 — Melacak Progres Pesanan (Role Klien: S4-3-b).
- * Menggunakan Query Builder (DB::table) sepenuhnya tanpa Eloquent ORM.
- */
 class MklienLacak
 {
     private function tabelTersedia(string $namaTabel): bool
@@ -21,38 +17,6 @@ class MklienLacak
         }
     }
 
-    private function formatTanggal(?string $tanggal): string
-    {
-        if (!$tanggal) {
-            return '-';
-        }
-        try {
-            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            $c = Carbon::parse($tanggal);
-            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y');
-        } catch (\Throwable $e) {
-            return $tanggal;
-        }
-    }
-
-    private function formatWaktu(?string $waktu): string
-    {
-        if (!$waktu) {
-            return '-';
-        }
-        try {
-            $bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            $c = Carbon::parse($waktu);
-            return $c->format('d') . ' ' . $bulan[(int) $c->format('n')] . ' ' . $c->format('Y') . ', ' . $c->format('H:i') . ' WIB';
-        } catch (\Throwable $e) {
-            return $waktu;
-        }
-    }
-
-    /**
-     * Pemetaan status_pengerjaan (Proses #4-#8) ke indeks Stepper 4 tahap (0..3).
-     * 0 = Menunggu, 1 = Dikerjakan, 2 = REVISI, 3 = Selesai
-     */
     private function hitungTahapIdx(string $status): int
     {
         return match (trim($status)) {
@@ -85,9 +49,6 @@ class MklienLacak
         return strtoupper(substr($teks, 0, 2));
     }
 
-    /**
-     * Ambil kronologi log aktivitas dari tabel riwayat_status_pesanan secara berurutan (terbaru dulu).
-     */
     public function ambilKronologiRiwayat(int $idPesanan): array
     {
         if (!$this->tabelTersedia('riwayat_status_pesanan')) {
@@ -100,15 +61,12 @@ class MklienLacak
             ->orderBy('id', 'desc')
             ->get()
             ->map(fn ($r) => [
-                'waktu'  => $this->formatWaktu($r->created_at),
+                'waktu'  => formatWaktuIndo($r->created_at),
                 'status' => (string) ($r->status ?? ''),
                 'ket'    => (string) ($r->keterangan ?? '-'),
             ])->all();
     }
 
-    /**
-     * Format satu baris hasil join pesanan menjadi struktur siap pakai untuk UI & JSON.
-     */
     private function formatBarisPesanan(object $row, ?object $bayar, array $riwayat): array
     {
         $statusDb = (string) ($row->status_pengerjaan ?? 'Antrean');
@@ -145,7 +103,7 @@ class MklienLacak
             'nama_proyek'  => $row->nama_proyek,
             'desainer'     => $namaDesainer,
             'desainer_in'  => $row->nama_desainer ? $this->buatInisial($row->nama_desainer) : '?',
-            'deadline'     => $this->formatTanggal($row->deadline),
+            'deadline'     => formatTanggalIndo($row->deadline),
             'bayar'        => $bayarTeks,
             'status_bayar' => $row->status_bayar,
             'status_db'    => $statusDb,
@@ -153,15 +111,12 @@ class MklienLacak
             'tahap_idx'    => $tahapIdx,
             'sisa_kuota'   => $sisaKuota,
             'ada_hasil'    => $adaHasil,
-            'timestamp'    => $this->formatWaktu($waktuUpdate),
+            'timestamp'    => formatWaktuIndo($waktuUpdate),
             'urutan_ts'    => $urutanTs,
             'riwayat'      => $riwayat,
         ];
     }
 
-    /**
-     * Ambil daftar seluruh pesanan milik klien login beserta pembayaran & riwayat status.
-     */
     public function ambilDaftarPesananKlien(int $idKlien, ?string $cari = null, ?string $status = null): array
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -208,7 +163,6 @@ class MklienLacak
 
             $ids = $rows->pluck('id')->all();
 
-            // Batch-load pembayaran terbaru per pesanan
             $pembayaranMap = [];
             if ($this->tabelTersedia('pembayaran')) {
                 $bayarRows = DB::table('pembayaran')
@@ -222,7 +176,6 @@ class MklienLacak
                 }
             }
 
-            // Batch-load riwayat status per pesanan
             $riwayatMap = [];
             if ($this->tabelTersedia('riwayat_status_pesanan')) {
                 $rwRows = DB::table('riwayat_status_pesanan')
@@ -232,7 +185,7 @@ class MklienLacak
                     ->get();
                 foreach ($rwRows as $r) {
                     $riwayatMap[$r->id_pesanan][] = [
-                        'waktu'  => $this->formatWaktu($r->created_at),
+                        'waktu'  => formatWaktuIndo($r->created_at),
                         'status' => (string) ($r->status ?? ''),
                         'ket'    => (string) ($r->keterangan ?? '-'),
                     ];
@@ -251,9 +204,6 @@ class MklienLacak
         }
     }
 
-    /**
-     * Ambil detail pelacakan 1 pesanan milik klien berdasarkan ID (verifikasi kepemilikan).
-     */
     public function ambilDetailById(int $idKlien, int $idPesanan): ?array
     {
         if (!$this->tabelTersedia('pesanan')) {
@@ -285,9 +235,6 @@ class MklienLacak
         return $this->formatBarisPesanan($row, $bayar, $this->ambilKronologiRiwayat((int) $row->id));
     }
 
-    /**
-     * Ambil detail pelacakan 1 pesanan milik klien berdasarkan no_pesanan (verifikasi kepemilikan).
-     */
     public function ambilDetailByNo(int $idKlien, string $noPesanan): ?array
     {
         if (!$this->tabelTersedia('pesanan')) {

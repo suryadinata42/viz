@@ -6,11 +6,6 @@ use App\Models\Massistant;
 use App\Models\Mpublik;
 use Illuminate\Http\Request;
 
-/**
- * Controller Modul #3 — Halaman Utama Publik & Galeri Portofolio
- * - S5-1-a / S4-1-a : Melihat Informasi Layanan (dari katalog_layanan aktif)
- * - S5-1-b / S4-1-b : Melihat Portofolio (dari mengelola_portofolio + users aktif)
- */
 class Cberanda extends Controller
 {
     public function index()

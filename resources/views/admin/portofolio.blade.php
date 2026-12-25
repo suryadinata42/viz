@@ -48,7 +48,6 @@
 @section('konten')
 <div id="halamanAdminPortofolio">
 
-    {{-- Header Halaman sesuai Wireframe 1 Kanan Atas --}}
     <div class="ad-judul-halaman">
         <div>
             <h1>KELOLA Portofolio</h1>
@@ -57,7 +56,6 @@
         </div>
     </div>
 
-    {{-- Galeri Pengawasan Portofolio --}}
     <section class="ad-kartu" aria-label="Galeri Portofolio Desainer">
         <div class="ad-toolbar">
             <div class="ad-cari">
@@ -120,7 +118,6 @@
                             {{ $karya['kategori'] }}
                         </span>
 
-                        {{-- Tombol Ikon Hapus di Pojok Kanan Atas sesuai Wireframe 1 --}}
                         <button type="button" class="ad-karya-hapus" style="opacity:1;"
                                 data-hapus-porto
                                 title="Hapus karya tidak pantas">
@@ -144,7 +141,6 @@
         </div>
     </section>
 
-    {{-- ===== Modal Konfirmasi Hapus Karya Tidak Pantas (Wireframe 1 Kanan Atas) ===== --}}
     <dialog class="ad-dlg kecil" id="modalHapusPortoAdmin" aria-labelledby="judulHapusPortoAdmin">
         <form id="formHapusPortoAdmin" action="" method="POST" novalidate>
             @csrf

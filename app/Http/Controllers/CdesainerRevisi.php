@@ -7,11 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 
-/**
- * Controller Modul #8 — Mengerjakan Revisi (Role Desainer)
- * - S3-4-a : Melihat Daftar & Detail Permintaan Revisi Klien + Unduh Lampiran Klien
- * - S3-4-b : Mengunggah & Mengirim File Hasil Revisi ke public/uploads/hasil_desain/
- */
 class CdesainerRevisi extends Controller
 {
     private function idDesainerLogin(): int
@@ -19,9 +14,6 @@ class CdesainerRevisi extends Controller
         return (int) Auth::id();
     }
 
-    /**
-     * S3-4-a: Halaman daftar pesanan revisi milik desainer yang sedang login.
-     */
     public function index(Request $request)
     {
         $judul = 'Revisi Dari Klien';
@@ -38,9 +30,6 @@ class CdesainerRevisi extends Controller
         return view('desainer.revisi', compact('judul', 'profilNav', 'daftarRevisi'));
     }
 
-    /**
-     * S3-4-a: Unduh file lampiran referensi revisi dari klien (verifikasi kepemilikan desainer).
-     */
     public function downloadLampiranKlien($id)
     {
         $idDesainer = $this->idDesainerLogin();
@@ -67,10 +56,6 @@ class CdesainerRevisi extends Controller
         return response()->download(public_path($pathLampiran));
     }
 
-    /**
-     * S3-4-b: Unggah & kirim hasil pengerjaan revisi ke public/uploads/hasil_desain/
-     * (verifikasi kepemilikan desainer + status wajib 'Revisi').
-     */
     public function kirimRevisi(Request $request, $id)
     {
         $validated = $request->validate([

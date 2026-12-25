@@ -2,35 +2,9 @@
 
 @section('judul', $judul ?? 'Portofolio Saya')
 
-@php
-    // Profil & status ketersediaan: ambil dari tabel desainer jika tersedia, atau session / default
-    $profilSession = session('profil_desainer');
-    if (!empty($profilDesainer)) {
-        $spesDb = json_decode($profilDesainer->spesialisasi ?? '[]', true);
-        $profil = [
-            'nama'         => $profilDesainer->nama ?? (auth()->user()->name ?? 'Raka Pratama'),
-            'status'       => $profilDesainer->status_ketersediaan ?? 'Tersedia',
-            'spesialisasi' => is_array($spesDb) && count($spesDb) ? $spesDb : ['Desain Grafis', '3D Modelling'],
-        ];
-    } elseif (is_array($profilSession)) {
-        $profil = $profilSession;
-    } else {
-        $profil = [
-            'nama'         => auth()->user()->name ?? 'Raka Pratama',
-            'status'       => 'Tersedia',
-            'spesialisasi' => ['Desain Grafis', '3D Modelling'],
-        ];
-    }
-
-    $profilNav = ['nama' => $profil['nama'], 'status' => $profil['status']];
-    $daftarKarya = $daftarKarya ?? collect();
-    $formatWaktu = fn ($w) => $w ? \Carbon\Carbon::parse($w)->locale('id')->translatedFormat('d M Y, H:i') : '-';
-@endphp
-
 @section('konten')
 <div id="halamanPortofolio">
 
-    {{-- Header Halaman & Tombol Aksi Utama sesuai Wireframe 2 --}}
     <div class="ad-judul-halaman">
         <div>
             <h1>PORTOFOLIO SAYA</h1>
@@ -47,7 +21,6 @@
         </div>
     </div>
 
-    {{-- ===== Kartu Profil Dan Ketersediaan (S3-8-a) ===== --}}
     <section class="ad-kartu ad-status" aria-labelledby="judulProfilKetersediaan">
         <div class="ad-status-ikon" aria-hidden="true">
             <i class="fa-solid fa-user-check"></i>
@@ -88,7 +61,6 @@
         </button>
     </section>
 
-    {{-- ===== Galeri Portofolio Saya (S3-7-a & S3-7-b) ===== --}}
     <section class="ad-kartu" aria-label="Galeri Portofolio Saya">
         <div class="ad-toolbar">
             <div class="ad-cari">
@@ -140,27 +112,24 @@
                     </div>
 
                     <div class="ad-karya-isi">
-                        <strong title="{{ $d->nama_karya }}">{{ $d->nama_karya }}</strong>
-                        <small class="ad-karya-waktu">{{ $formatWaktu($d->created_at) }}</small>
+                        <strong title="{{ $d->nama_karya }}">{{ $loop->iteration }}. {{ $d->nama_karya }}</strong>
+                        <small class="ad-karya-waktu">{{ tanggalIndo($d->created_at, true) }}</small>
                     </div>
 
-                    <div class="ad-karya-aksi">
+                    <form action="{{ route('desainer.portofolio.hapus', $d->id) }}"
+                          method="POST"
+                          onsubmit="return confirm('Yakin ingin menghapus data ini?');"
+                          class="ad-karya-aksi">
+                        @csrf
+                        @method('DELETE')
                         <a href="{{ route('desainer.portofolio.edit', $d->id) }}" class="ad-btn garis kecil">
                             <i class="fa-regular fa-pen-to-square"></i>
                             <span>Ubah</span>
                         </a>
-                        <button type="button" class="ad-btn garis kecil" data-aksi="hapus">
+                        <button type="submit" class="ad-btn garis kecil">
                             <i class="fa-regular fa-trash-can"></i>
                             <span>Hapus</span>
                         </button>
-                    </div>
-
-                    <form id="delete-form-{{ $d->id }}"
-                          action="{{ route('desainer.portofolio.hapus', $d->id) }}"
-                          method="POST"
-                          hidden>
-                        @csrf
-                        @method('DELETE')
                     </form>
                 </article>
             @endforeach
@@ -173,7 +142,6 @@
         </div>
     </section>
 
-    {{-- ===== Modal: Atur Ketersediaan & Spesialisasi (S3-8-a) ===== --}}
     <dialog class="ad-dlg kecil" id="modal-ketersediaan" aria-labelledby="judul-modal-ketersediaan">
         <form id="form-ketersediaan"
               action="{{ route('desainer.portofolio.ketersediaan') }}"
@@ -189,7 +157,6 @@
             </div>
 
             <div class="ad-dlg-isi">
-                {{-- Status Ketersediaan (2 kotak sesuai Wireframe 2) --}}
                 <fieldset class="ad-field" data-field="status">
                     <legend>Status Ketersediaan</legend>
                     <div class="ad-pilihan-dua">
@@ -211,7 +178,6 @@
                     <p class="ad-galat" data-galat="status"></p>
                 </fieldset>
 
-                {{-- Spesialisasi (2 kotak sesuai Wireframe 2) --}}
                 <fieldset class="ad-field" data-field="spesialisasi">
                     <legend>Spesialisasi</legend>
                     <div class="ad-pilihan-dua">

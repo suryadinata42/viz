@@ -5,10 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\MadminPorto;
 use Illuminate\Http\Request;
 
-/**
- * Controller Mengawasi & Moderasi Portofolio Desainer (S2-2-c & S2-2-d).
- * Menggunakan MadminPorto berbasis Query Builder (DB::table).
- */
 class CadminPorto extends Controller
 {
     public function index(Request $request)

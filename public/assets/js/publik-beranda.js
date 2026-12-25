@@ -1,15 +1,6 @@
-/* ==========================================================================
-   Viz3D — Halaman Utama Publik (Modul #3, Vanilla JS)
-   - S5-1-a / S4-1-a : Melihat Informasi Layanan (Modal Jasa Desain Grafis & 3D)
-   - S5-1-b / S4-1-b : Melihat Portofolio (Sorotan 3D WebGL & Modal Galeri Bento)
-   - Bilah Virtual Assistant melayang saat scroll
-   - Filter Bintang & Pencarian Review Desainer
-   - Toggle Selengkapnya Tim Desainer & 3D Artist
-   ========================================================================== */
 (function () {
     'use strict';
 
-    /* ---------------- 0. Efek Ketik Halus pada Hero Beranda ---------------- */
     const heroKetikEl = document.getElementById('heroTeksKetik');
     const kurangiGerak = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (heroKetikEl && !kurangiGerak) {
@@ -90,7 +81,6 @@
         }, 4200);
     }
 
-    /* ---------------- 1. Modal Native (<dialog class="dlg-publik">) ---------------- */
     function bukaDialog(dlg) {
         if (!dlg) return;
         if (typeof dlg.showModal === 'function') {
@@ -125,7 +115,6 @@
         });
     });
 
-    /* ---------------- 2. Galeri Bento Portofolio Kami & Tab Filter (Halaman Portofolio) ---------------- */
     const halamanPortofolio = document.getElementById('halamanPortofolioPublik');
     const tabBento = document.querySelectorAll('#tabFilterBento .filter-tab');
     const itemBento = document.querySelectorAll('#gridBentoPortofolio .gallery-item');
@@ -155,7 +144,6 @@
         saringBento(kategoriAwal);
     }
 
-    // Klik kartu karya di dalam Bento -> pratinjau detail karya
     itemBento.forEach((item) => {
         item.addEventListener('click', (e) => {
             if (e.target.tagName && e.target.tagName.toLowerCase() === 'model-viewer') return;
@@ -186,7 +174,6 @@
         });
     });
 
-    /* ---------------- 3. Tombol Layar Penuh Pratinjau Portofolio ---------------- */
     document.querySelectorAll('[data-layar-penuh]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const wadah = document.getElementById(btn.dataset.layarPenuh);
@@ -199,7 +186,6 @@
         });
     });
 
-    /* ---------------- 4. Bilah Virtual Assistant Melayang saat Scroll ---------------- */
     const slotVa = document.getElementById('slotVirtualAssistant');
     const barVa = document.getElementById('barVirtualAssistant');
     if (slotVa && barVa && 'IntersectionObserver' in window) {
@@ -214,7 +200,6 @@
         pengamatVa.observe(slotVa);
     }
 
-    /* ---------------- 5. Pencarian, Filter Bintang & Slider Review ---------------- */
     const inputCariReview = document.getElementById('inputCariReview');
     const tombolBintang = document.querySelectorAll('.rv-filter-btn');
     const trackReview = document.getElementById('trackReview');
@@ -265,7 +250,6 @@
         });
     }
 
-    /* ---------------- 6. Toggle Selengkapnya Tim Desainer & 3D Artist ---------------- */
     const btnToggleDesainer = document.getElementById('btnToggleDesainer');
     const kartuEkstra = document.querySelectorAll('.desainer-ekstra');
     let desainerTerbuka = false;

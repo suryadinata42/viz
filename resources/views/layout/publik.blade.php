@@ -22,7 +22,6 @@
 </head>
 <body class="bg-gradasi @yield('body_class')">
 
-    {{-- ===== Navbar Pengunjung (S5) & Klien (S4) sesuai docs/navbar.md ===== --}}
     <nav class="navbar navbar-expand-lg viz-navbar" aria-label="Navigasi Utama Viz3D">
         <div class="container-fluid px-0">
             <a class="navbar-brand logo-box" href="{{ route('publik.beranda') }}">
@@ -77,7 +76,6 @@
                     </li>
                 </ul>
 
-                {{-- Kanan Navbar: Ikon Keranjang, Lonceng Notifikasi, & Auth/Profil --}}
                 <div class="d-flex align-items-center gap-2">
                     <button type="button" class="nav-ikon-btn tautan-modul-lain" data-fitur="Buat Pesanan Baru" title="Pesanan">
                         <i class="fa-solid fa-cart-shopping"></i>
@@ -88,7 +86,6 @@
                         <span class="titik-notif"></span>
                     </button>
 
-                    {{-- Mode S5: Pengunjung (Login + Dropdown Daftar) --}}
                     <div id="navModePengunjung" class="d-flex align-items-center gap-2" @if($modeKlien) hidden @endif>
                         <a href="{{ route('login') }}" class="btn-nav-login">
                             Login
@@ -116,7 +113,6 @@
                         </div>
                     </div>
 
-                    {{-- Mode S4: Klien Sudah Login (Dropdown Klien1 sesuai navbar-klien.png) --}}
                     <div id="navModeKlien" class="dropdown" @if(!$modeKlien) hidden @endif>
                         <button class="btn-klien-pill dropdown-toggle" type="button" id="ddProfilKlien"
                                 data-bs-toggle="dropdown" aria-expanded="false">
@@ -274,47 +270,6 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            // Toggle simulasi navbar Pengunjung (S5) <-> Klien (S4)
-            var navPengunjung = document.getElementById('navModePengunjung');
-            var navKlien = document.getElementById('navModeKlien');
-            var btnLogin = document.getElementById('btnSimulasiLogin');
-            var btnLogout = document.getElementById('btnSimulasiLogout');
-
-            if (btnLogin) {
-                btnLogin.addEventListener('click', function () {
-                    navPengunjung.hidden = true;
-                    navKlien.hidden = false;
-                    Swal.fire({
-                        toast: true, position: 'top-end', timer: 2400, showConfirmButton: false,
-                        icon: 'success', title: 'Mode Klien (Klien1) diaktifkan.',
-                        background: '#9FED72', color: '#143601', iconColor: '#143601'
-                    });
-                });
-            }
-
-            if (btnLogout) {
-                btnLogout.addEventListener('click', function () {
-                    navKlien.hidden = true;
-                    navPengunjung.hidden = false;
-                    Swal.fire({
-                        toast: true, position: 'top-end', timer: 2400, showConfirmButton: false,
-                        icon: 'info', title: 'Kembali ke tampilan Pengunjung (Guest).',
-                        background: '#FFCB56', color: '#3D2800', iconColor: '#3D2800'
-                    });
-                });
-            }
-
-            var btnNotif = document.getElementById('btnNotifPublik');
-            if (btnNotif) {
-                btnNotif.addEventListener('click', function () {
-                    Swal.fire({
-                        toast: true, position: 'top-end', timer: 2600, showConfirmButton: false,
-                        icon: 'info', title: 'Viz3D Assistant siap membantu pilih paket layanan!',
-                        background: '#9FED72', color: '#143601', iconColor: '#143601'
-                    });
-                });
-            }
-
             document.querySelectorAll('.tautan-modul-lain').forEach(function (el) {
                 el.addEventListener('click', function (e) {
                     e.preventDefault();

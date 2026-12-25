@@ -9,26 +9,6 @@
     <li class="aktif" aria-current="page">Tambah Karya</li>
 @endsection
 
-@php
-    $profilSession = session('profil_desainer');
-    if (!empty($profilDesainer)) {
-        $profilNav = [
-            'nama'   => $profilDesainer->nama ?? (auth()->user()->name ?? 'Raka Pratama'),
-            'status' => $profilDesainer->status_ketersediaan ?? 'Tersedia',
-        ];
-    } elseif (is_array($profilSession)) {
-        $profilNav = [
-            'nama'   => $profilSession['nama'] ?? (auth()->user()->name ?? 'Raka Pratama'),
-            'status' => $profilSession['status'] ?? 'Tersedia',
-        ];
-    } else {
-        $profilNav = [
-            'nama'   => auth()->user()->name ?? 'Raka Pratama',
-            'status' => 'Tersedia',
-        ];
-    }
-@endphp
-
 @section('konten')
 <div id="halamanPortofolio">
 
@@ -55,7 +35,11 @@
 
             <div class="ad-dlg-isi" style="padding:1.5rem 1.75rem;">
 
-            {{-- Kategori (2 kotak pilihan sesuai Wireframe 2) --}}
+            <div class="ad-field">
+                <label for="kodePortofolioOtomatis">ID Portofolio (Otomatis)</label>
+                <input type="text" id="kodePortofolioOtomatis" value="{{ $kodePortofolio }}" readonly>
+            </div>
+
             <fieldset class="ad-field" data-field="kategori">
                 <legend>Kategori</legend>
                 <div class="ad-pilihan-dua">
@@ -79,7 +63,6 @@
                 <p class="ad-galat" data-galat="kategori">@error('kategori'){{ $message }}@enderror</p>
             </fieldset>
 
-            {{-- Nama Karya --}}
             <div class="ad-field">
                 <label for="nama-tambah">Nama Karya</label>
                 <input type="text" id="nama-tambah" name="nama" maxlength="90"
@@ -88,7 +71,6 @@
                 <p class="ad-galat" data-galat="nama">@error('nama'){{ $message }}@enderror</p>
             </div>
 
-            {{-- Deskripsi --}}
             <div class="ad-field">
                 <label for="deskripsi-tambah">Deskripsi</label>
                 <textarea id="deskripsi-tambah" name="deskripsi" maxlength="350" rows="4"
@@ -96,7 +78,6 @@
                 <p class="ad-galat" data-galat="deskripsi">@error('deskripsi'){{ $message }}@enderror</p>
             </div>
 
-            {{-- Gambar Atau Hasil render --}}
             <div class="ad-field">
                 <span class="ad-lbl">Gambar Atau Hasil render</span>
                 <label class="ad-unggah" data-zona-unggah>
@@ -107,7 +88,6 @@
                 </label>
                 <p class="ad-galat" data-galat="gambar">@error('gambar'){{ $message }}@enderror</p>
 
-                {{-- Pratinjau file baru yang dipilih --}}
                 <div class="ad-pratinjau" data-pratinjau-baru hidden>
                     <div data-media-baru></div>
                     <div class="ket">

@@ -6,10 +6,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Model Pendaftaran & Verifikasi Desainer Freelance (S5-4, S4-11, S2-7-b).
- * Menggunakan Query Builder (DB::table) sepenuhnya tanpa Eloquent ORM.
- */
 class MadminVerifikasi
 {
     public const STATUS_MENUNGGU = 'Menunggu Verifikasi Admin';
@@ -23,9 +19,6 @@ class MadminVerifikasi
         }
     }
 
-    /**
-     * Simpan pengajuan pendaftaran desainer ke tabel users DAN verifikasi_desainer dalam 1 transaksi DB.
-     */
     public function simpanPengajuanDesainer(array $dataUser, array $dataVerifikasi): int
     {
         return (int) DB::transaction(function () use ($dataUser, $dataVerifikasi) {
@@ -51,17 +44,12 @@ class MadminVerifikasi
         });
     }
 
-    /**
-     * Ambil seluruh pengajuan desainer yang menunggu verifikasi dari verifikasi_desainer
-     * (sekaligus sinkronisasi otomatis bila ada pendaftar lama di tabel users yang belum masuk verifikasi_desainer).
-     */
     public function ambilMenungguVerifikasi(?string $cari = null): Collection
     {
         if (!$this->tabelTersedia('verifikasi_desainer')) {
             return collect();
         }
 
-        // Sinkronisasi ringan: pendaftar lama di tabel users yang menunggu verifikasi tapi belum ada di verifikasi_desainer
         if ($this->tabelTersedia('users')) {
             $idSudahAda = DB::table('verifikasi_desainer')
                 ->whereNotNull('id_user')
@@ -104,9 +92,6 @@ class MadminVerifikasi
         return $query->orderBy('created_at', 'desc')->get();
     }
 
-    /**
-     * S2-7-b: Setujui pendaftaran desainer -> aktifkan di verifikasi_desainer, kelola_desainer, & users.
-     */
     public function setujui(int $id, int $komisi): ?object
     {
         if (!$this->tabelTersedia('verifikasi_desainer')) {
@@ -168,9 +153,6 @@ class MadminVerifikasi
         return $pengajuan;
     }
 
-    /**
-     * S2-7-b: Tolak pendaftaran desainer -> ubah status di verifikasi_desainer & users menjadi 'Ditolak'.
-     */
     public function tolak(int $id, ?string $alasan = null): ?object
     {
         if (!$this->tabelTersedia('verifikasi_desainer')) {

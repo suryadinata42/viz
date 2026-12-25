@@ -7,7 +7,6 @@
 
 @section('konten')
 
-    {{-- ==================== 1. HERO & CAROUSEL ==================== --}}
     <section class="hero" id="beranda" aria-label="Hero Viz3D">
         <div class="hero-wrap">
             <div id="heroCarouselViz3D" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="4800">
@@ -38,7 +37,6 @@
         </div>
     </section>
 
-    {{-- ==================== 2. STATISTIK STUDIO (4 Kotak Wireframe 3 — Data DB) ==================== --}}
     <section class="statbar" aria-label="Statistik Studio Viz3D">
         <div class="statbar__wrap">
             @foreach ($statistik as $idx => $st)
@@ -52,7 +50,6 @@
         </div>
     </section>
 
-    {{-- ==================== 3. INFORMASI LAYANAN (S5-1-a & S4-1-a — Data DB katalog_layanan) ==================== --}}
     <section class="info-jasa container" id="layanan" aria-labelledby="judulInfoLayanan">
         <h2 class="judul-seksi" id="judulInfoLayanan">Informasi Layanan</h2>
         <p class="intro-seksi mx-auto">
@@ -60,7 +57,6 @@
         </p>
 
         <div class="row g-4 justify-content-center">
-            {{-- Kartu 1: Desain Grafis --}}
             <div class="col-md-6 col-lg-5">
                 <article class="kartu-info">
                     <img src="{{ asset('assets/images/Dontwsteyourtime.png') }}" alt="Layanan Desain Grafis">
@@ -93,7 +89,6 @@
                 </article>
             </div>
 
-            {{-- Kartu 2: 3D Modelling --}}
             <div class="col-md-6 col-lg-5">
                 <article class="kartu-info">
                     <img src="{{ asset('assets/images/ruang_dapur.png') }}" alt="Layanan 3D Modelling">
@@ -128,12 +123,10 @@
         </div>
     </section>
 
-    {{-- ==================== 4. PORTOFOLIO KAMI (S5-1-b & S4-1-b — Data DB mengelola_portofolio + users aktif) ==================== --}}
     <section class="container py-4" id="portofolio" aria-labelledby="judulPortofolioKami">
         <h2 class="judul-seksi mb-4" id="judulPortofolioKami">Portofolio Kami</h2>
 
         <div class="row g-4">
-            {{-- Sorotan Desain Grafis --}}
             <div class="col-lg-7 kol-kartu">
                 <article class="kartu-studio d-flex flex-column">
                     <h3 class="h4 fw-bold text-center mb-3">Desain Grafis</h3>
@@ -164,7 +157,6 @@
                 </article>
             </div>
 
-            {{-- Sorotan 3D Modelling --}}
             <div class="col-lg-5 kol-kartu">
                 <article class="kartu-studio d-flex flex-column">
                     <h3 class="h4 fw-bold text-center mb-3">3D Modelling</h3>
@@ -208,7 +200,6 @@
         </div>
     </section>
 
-    {{-- ==================== 5. VIRTUAL ASSISTANT BAR (S5-2-a & S4-4-a — Status dari DB) ==================== --}}
     <section class="va-slot container" id="slotVirtualAssistant" aria-label="Bilah Cepat Virtual Assistant">
         <div class="va-bar" id="barVirtualAssistant">
             <div class="va-isi">
@@ -236,7 +227,6 @@
         </div>
     </section>
 
-    {{-- ==================== 6. REVIEW PARA DESAINER & 3D ARTIST (Wireframe 3 — Data DB pesanan) ==================== --}}
     @php
         $rataRatingStudio = (float) ($ringkasanRating['rata_rating'] ?? 0);
         $totalUlasanStudio = (int) ($ringkasanRating['total_ulasan'] ?? 0);
@@ -244,7 +234,6 @@
     <section class="review" id="review" aria-labelledby="judulReviewDesainer">
         <h2 class="judul-seksi mb-2" id="judulReviewDesainer">Review Para Desainer &amp; 3D Artist</h2>
 
-        {{-- Ringkasan Skor Rata-rata & Jumlah Ulasan dari MySQL --}}
         <div class="d-flex align-items-center justify-content-center flex-wrap gap-2 mb-4">
             <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill bg-white border shadow-sm">
                 <span class="rv-bintang mb-0" style="font-size:1rem;">
@@ -263,7 +252,6 @@
         </div>
 
         @if (isset($daftarUlasan) && $daftarUlasan->isNotEmpty())
-            {{-- Toolbar Pencarian & Filter Bintang sesuai Wireframe 3 --}}
             <div class="rv-toolbar">
                 <div class="rv-cari">
                     <i class="fa-solid fa-magnifying-glass"></i>
@@ -279,7 +267,6 @@
                 </div>
             </div>
 
-            {{-- Slider Kartu Ulasan --}}
             <div class="rv-slider">
                 <button type="button" class="nav-ikon-btn" id="btnReviewPrev" aria-label="Ulasan Sebelumnya">
                     <i class="fa-solid fa-chevron-left"></i>
@@ -341,7 +328,6 @@
         @endif
     </section>
 
-    {{-- ==================== 7. DESAINER & 3D ARTIST KAMI (Wireframe 3 — Data DB users aktif + rating pesanan) ==================== --}}
     <section class="team-wrap container" id="team" aria-labelledby="judulTimDesainer">
         <h2 class="judul-seksi mb-4" id="judulTimDesainer">Desainer &amp; 3D Artist Kami</h2>
 
@@ -390,7 +376,6 @@
         </div>
     </section>
 
-    {{-- ==================== 8. FOOTER ==================== --}}
     <footer class="footer-viz">
         <div class="container">
             <div class="row align-items-center gy-4">
@@ -413,7 +398,6 @@
         </div>
     </footer>
 
-    {{-- ==================== MODAL 1: JASA 3D MODELLING (Dinamis dari katalog_layanan) ==================== --}}
     <dialog class="dlg-publik" id="modalJasa3d" aria-labelledby="judulModal3d">
         <div class="dlg-publik__head">
             <h3 id="judulModal3d">Jasa 3D Modelling</h3>
@@ -452,7 +436,6 @@
         </div>
     </dialog>
 
-    {{-- ==================== MODAL 2: JASA DESAIN GRAFIS (Dinamis dari katalog_layanan) ==================== --}}
     <dialog class="dlg-publik" id="modalJasaGrafis" aria-labelledby="judulModalGrafis">
         <div class="dlg-publik__head">
             <h3 id="judulModalGrafis">Jasa Desain Grafis</h3>

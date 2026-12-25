@@ -5,15 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\MpemilikLaporan;
 use Illuminate\Http\Request;
 
-/**
- * Controller Modul #14 — PANEL PEMILIK (Read-Only: S1-1 s/d S1-4).
- * Seluruh endpoint bersifat HANYA LIHAT (GET) tanpa operasi ubah/hapus.
- */
 class CpemilikLaporan extends Controller
 {
-    /**
-     * Validasi filter rentang tanggal Dari - Sampai (inline di Controller).
-     */
     private function validasiTanggal(Request $request): ?array
     {
         $validated = $request->validate([
@@ -39,9 +32,6 @@ class CpemilikLaporan extends Controller
         ];
     }
 
-    /**
-     * S1-3-a: Halaman Dashboard Ringkasan Bisnis.
-     */
     public function dashboard(Request $request)
     {
         $validated = $request->validate([
@@ -58,9 +48,6 @@ class CpemilikLaporan extends Controller
         ]);
     }
 
-    /**
-     * S1-1-c: Halaman Laporan Jumlah Pesanan.
-     */
     public function pemesanan(Request $request)
     {
         $filter = $this->validasiTanggal($request);
@@ -82,9 +69,6 @@ class CpemilikLaporan extends Controller
         ]);
     }
 
-    /**
-     * Download PDF Laporan Jumlah Pesanan via tampilan cetak @media print + window.print().
-     */
     public function pemesananPdf(Request $request)
     {
         $filter = $this->validasiTanggal($request);
@@ -106,9 +90,6 @@ class CpemilikLaporan extends Controller
         ]);
     }
 
-    /**
-     * Download Excel (.xls UTF-8) Laporan Jumlah Pesanan tanpa package Composer tambahan.
-     */
     public function pemesananExcel(Request $request)
     {
         $filter = $this->validasiTanggal($request);
@@ -142,9 +123,6 @@ class CpemilikLaporan extends Controller
         ]);
     }
 
-    /**
-     * S1-2-c: Halaman Laporan Omzet dan Keuntungan Bersih.
-     */
     public function keuangan(Request $request)
     {
         $filter = $this->validasiTanggal($request);
@@ -166,9 +144,6 @@ class CpemilikLaporan extends Controller
         ]);
     }
 
-    /**
-     * Download PDF Laporan Keuangan via tampilan cetak @media print + window.print().
-     */
     public function keuanganPdf(Request $request)
     {
         $filter = $this->validasiTanggal($request);
@@ -190,9 +165,6 @@ class CpemilikLaporan extends Controller
         ]);
     }
 
-    /**
-     * Download Excel (.xls UTF-8) Laporan Keuangan tanpa package Composer tambahan.
-     */
     public function keuanganExcel(Request $request)
     {
         $filter = $this->validasiTanggal($request);
@@ -229,9 +201,6 @@ class CpemilikLaporan extends Controller
         ]);
     }
 
-    /**
-     * S1-4-a & S1-4-b: Halaman Pantau Status Proyek.
-     */
     public function proyek(Request $request)
     {
         $validated = $request->validate([
@@ -248,9 +217,6 @@ class CpemilikLaporan extends Controller
         ]);
     }
 
-    /**
-     * S1-4-c & S1-4-d: Halaman Riwayat Komplain, Refund & Re-assign.
-     */
     public function komplain(Request $request)
     {
         $validated = $request->validate([

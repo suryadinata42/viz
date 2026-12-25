@@ -21,21 +21,13 @@
      data-terlambat-pertama="{{ $tugasTerlambat->first()['no_pesanan'] ?? '' }}"
      data-tugas-baru="{{ $tugasTerbaru['no_pesanan'] ?? '' }}">
 
-    {{-- Header Halaman sesuai Wireframe 6 Atas --}}
     <div class="ad-judul-halaman">
         <div>
             <h1>TUGAS SAYA</h1>
             <p>Pantau daftar pesanan yang ditugaskan kepada Anda, tenggat pengerjaan, dan unggah hasil awal.</p>
         </div>
-        <div class="ad-kontrol">
-            <button type="button" class="ad-btn garis kecil" id="btnSimulasiTugasBaru" title="Simulasi Toast Tugas Baru">
-                <i class="fa-regular fa-bell"></i>
-                <span>Cek Tugas Baru</span>
-            </button>
-        </div>
     </div>
 
-    {{-- Banner PERINGATAN DEADLINE OTOMATIS sesuai Wireframe 6 (S3-6-b) --}}
     @if ($tugasTerlambat->count() > 0)
         <div class="ad-info peringatan" role="alert" style="background:#fffbeb;border-left-color:#d97706;border:1px solid #fde68a;border-left-width:4px;">
             <i class="fa-regular fa-bell" style="color:#d97706;"></i>
@@ -50,7 +42,6 @@
         </div>
     @endif
 
-    {{-- 4 Kartu Ringkasan Status sesuai Wireframe 6 --}}
     <div class="ad-stat-grid" id="kartuFilterTugas" role="group" aria-label="Filter Status Tugas">
         <button type="button" class="ad-stat" data-filter-tugas="Semua" aria-pressed="true">
             <span class="ik"><i class="fa-solid fa-list-check"></i></span>
@@ -85,7 +76,6 @@
         </button>
     </div>
 
-    {{-- Kartu Tabel Daftar Tugas --}}
     <section class="ad-kartu" aria-label="Daftar Tugas Pesanan Desainer">
         <div class="ad-toolbar">
             <div class="ad-cari">

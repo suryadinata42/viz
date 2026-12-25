@@ -1,4 +1,3 @@
-/* Viz3D — Interaksi Halaman Lacak Progres Pesanan (Terhubung 100% ke MySQL via CklienLacak) */
 (function () {
     'use strict';
 

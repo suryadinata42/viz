@@ -5,10 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\MadminBot;
 use Illuminate\Http\Request;
 
-/**
- * Controller Kelola Chatbot & Status Aktif/Nonaktif (S2-3-a & S2-3-b).
- * Menggunakan MadminBot berbasis Query Builder (DB::table).
- */
 class CadminBot extends Controller
 {
     public function index(Request $request)
@@ -19,7 +15,25 @@ class CadminBot extends Controller
         $daftarFaqDb = $mbot->ambilSemuaFaq($request->query('cari'));
         $statusChatbotDb = $mbot->ambilPengaturan();
 
-        return view('admin.chatbot.view', compact('judul', 'daftarFaqDb', 'statusChatbotDb'));
+        $statusChatbot = [
+            'aktif' => isset($statusChatbotDb) ? (bool) $statusChatbotDb->is_aktif : true,
+            'waktu' => isset($statusChatbotDb->updated_at)
+                ? tanggalIndo($statusChatbotDb->updated_at, true)
+                : '-',
+        ];
+
+        $daftarFaqAdmin = collect($daftarFaqDb)->map(function ($row) {
+            return [
+                'id'         => $row->id,
+                'pertanyaan' => $row->pertanyaan ?? '-',
+                'jawaban'    => $row->jawaban ?? '-',
+                'waktu'      => isset($row->updated_at)
+                    ? tanggalIndo($row->updated_at, true)
+                    : '-',
+            ];
+        })->all();
+
+        return view('admin.chatbot.view', compact('judul', 'daftarFaqAdmin', 'statusChatbot'));
     }
 
     public function create()

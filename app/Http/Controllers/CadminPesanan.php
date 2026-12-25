@@ -4,14 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\MadminPesanan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
-/**
- * Controller Modul #5 — Mengelola Pesanan (Role Admin)
- * - S2-1-a : Melihat Pesanan Baru & Detail Pesanan
- * - S2-1-d : Menugaskan / Mengubah Penugasan Desainer
- * - S2-4-a : Memperbarui Status Pesanan (+ Riwayat Status)
- * - S2-4-c : Memantau Status Pesanan & Verifikasi / Pembatalan
- */
 class CadminPesanan extends Controller
 {
     public function index(Request $request)
@@ -36,17 +32,107 @@ class CadminPesanan extends Controller
 
         $judul = 'Kelola Pesanan';
         $mpesanan = new MadminPesanan();
+        $kataCari   = trim((string) ($validated['cari'] ?? ''));
+        $katFilter  = trim((string) ($validated['kategori'] ?? ''));
+        $statFilter = trim((string) ($validated['status'] ?? ''));
 
-        $daftarPesananAdmin = $mpesanan->ambilSemua(
-            $validated['cari'] ?? null,
-            $validated['kategori'] ?? null,
-            $validated['status'] ?? null,
-            $dari,
-            $sampai
-        );
+        $daftarPesananAdmin = [];
+        if (Schema::hasTable('pesanan')) {
+            $query = DB::table('pesanan')
+                ->leftJoin('users as klien', 'pesanan.id_klien', '=', 'klien.id')
+                ->leftJoin('users as desainer', 'pesanan.id_desainer', '=', 'desainer.id')
+                ->leftJoin('katalog_layanan', 'pesanan.id_layanan', '=', 'katalog_layanan.id')
+                ->select(
+                    'pesanan.*',
+                    'klien.name as nama_klien',
+                    'klien.email as email_klien',
+                    'klien.no_whatsapp as wa_klien',
+                    'desainer.name as nama_desainer',
+                    'katalog_layanan.nama_layanan',
+                    'katalog_layanan.kategori as kategori_layanan'
+                )
+                ->orderBy('pesanan.created_at', 'DESC')
+                ->orderBy('pesanan.id', 'DESC');
+
+            $mpesanan->terapkanFilter($query, $dari, $sampai, $katFilter, $statFilter, $kataCari);
+
+            $rows = $query->get();
+
+            if ($rows->isNotEmpty()) {
+                $ids = $rows->pluck('id')->all();
+
+                $pembayaranMap = [];
+                if (Schema::hasTable('pembayaran')) {
+                    foreach (DB::table('pembayaran')->whereIn('id_pesanan', $ids)->orderBy('id', 'desc')->get() as $b) {
+                        if (!isset($pembayaranMap[$b->id_pesanan])) {
+                            $pembayaranMap[$b->id_pesanan] = $b;
+                        }
+                    }
+                }
+
+                $riwayatMap = [];
+                if (Schema::hasTable('riwayat_status_pesanan')) {
+                    foreach (DB::table('riwayat_status_pesanan')->whereIn('id_pesanan', $ids)->orderBy('created_at', 'desc')->orderBy('id', 'desc')->get() as $r) {
+                        $riwayatMap[$r->id_pesanan][] = [
+                            'waktu'  => tanggalIndo($r->created_at, true),
+                            'status' => $mpesanan->labelStatusUi((string) $r->status),
+                            'ket'    => (string) ($r->keterangan ?? '-'),
+                        ];
+                    }
+                }
+
+                $hariIni = now()->startOfDay();
+                $daftarPesananAdmin = $rows->map(function ($row) use ($pembayaranMap, $riwayatMap, $hariIni, $mpesanan) {
+                    $bayar = $pembayaranMap[$row->id] ?? null;
+                    $statusUi = $mpesanan->labelStatusUi((string) $row->status_pengerjaan);
+                    $lewat = false;
+
+                    if (!empty($row->deadline) && !in_array($statusUi, ['Selesai', 'Batal'], true)) {
+                        try {
+                            $lewat = Carbon::parse($row->deadline)->endOfDay()->lt($hariIni);
+                        } catch (\Throwable $e) {
+                            $lewat = false;
+                        }
+                    }
+
+                    $infoBayar = $row->status_bayar;
+                    if ($bayar && !empty($bayar->metode_pembayaran)) {
+                        $infoBayar .= ' (' . $bayar->metode_pembayaran . ')';
+                    }
+
+                    return [
+                        'id'                => (int) $row->id,
+                        'no_pesanan'        => $row->no_pesanan,
+                        'klien'             => $row->nama_klien ?: 'Klien Viz3D',
+                        'email_klien'       => $row->email_klien ?: '-',
+                        'wa_klien'          => $row->wa_klien ?: '-',
+                        'layanan'           => $row->nama_layanan ?: ($row->jenis_pekerjaan ?: 'Layanan Viz3D'),
+                        'kategori'          => $row->kategori_layanan ?: 'Desain Grafis',
+                        'paket'             => $row->paket_layanan ?: 'Standard',
+                        'nama_proyek'       => $row->nama_proyek,
+                        'deskripsi'         => $row->deskripsi ?: '-',
+                        'harga'             => (int) $row->total_harga,
+                        'status_bayar'      => $row->status_bayar,
+                        'status_bayar_info' => $infoBayar,
+                        'deadline'          => tanggalIndo($row->deadline),
+                        'deadline_raw'      => $row->deadline,
+                        'lewat'             => $lewat,
+                        'status'            => $statusUi,
+                        'id_desainer'       => $row->id_desainer ? (int) $row->id_desainer : null,
+                        'desainer'          => $row->nama_desainer ?: '',
+                        'referensi'         => $row->file_referensi ? basename($row->file_referensi) : '',
+                        'referensi_path'    => $row->file_referensi,
+                        'link_referensi'    => $row->link_referensi,
+                        'riwayat'           => $riwayatMap[$row->id] ?? [],
+                    ];
+                })->all();
+            }
+        }
+
         $daftarDesainerTersedia = $mpesanan->ambilDesainerTersedia();
+        $filterAktif = $kataCari !== '' || $katFilter !== '' || $statFilter !== '' || !empty($dari) || !empty($sampai);
 
-        return view('admin.pesanan', compact('judul', 'daftarPesananAdmin', 'daftarDesainerTersedia'));
+        return view('admin.pesanan', compact('judul', 'daftarPesananAdmin', 'daftarDesainerTersedia', 'filterAktif'));
     }
 
     public function detail($id)

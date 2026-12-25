@@ -7,15 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 
-/**
- * Controller Modul #6 & #12 — Mengerjakan Pesanan & Mengunggah Hasil Final (Role Desainer)
- * - S3-1-a : Melihat Daftar Tugas Ditugaskan
- * - S3-1-b : Melihat Detail Tugas & Brief Klien + Unduh Referensi
- * - S3-2-a : Memperbarui Status Pengerjaan + Riwayat Status
- * - S3-3-a : Mengunggah Hasil Awal ke public/uploads/hasil_desain/
- * - S3-3-b : Mengunggah File Master Hasil Final ke public/uploads/hasil_desain/
- * - S3-6-b : Peringatan Deadline Otomatis
- */
 class CdesainerPesanan extends Controller
 {
     private function idDesainerLogin(): int
@@ -23,9 +14,6 @@ class CdesainerPesanan extends Controller
         return (int) Auth::id();
     }
 
-    /**
-     * S3-1-a & S3-6-b: Halaman daftar tugas pesanan milik desainer login.
-     */
     public function index(Request $request)
     {
         $judul = 'Tugas Saya';
@@ -42,9 +30,6 @@ class CdesainerPesanan extends Controller
         return view('desainer.tugas', compact('judul', 'profilNav', 'daftarTugasDesainer'));
     }
 
-    /**
-     * S3-1-b: Halaman detail tugas pesanan & brief milik desainer login.
-     */
     public function detail($id)
     {
         $judul = 'Detail Tugas Pesanan';
@@ -65,9 +50,6 @@ class CdesainerPesanan extends Controller
         return view('desainer.tugas-detail', compact('judul', 'profilNav', 'tugas'));
     }
 
-    /**
-     * S3-1-b: Unduh file referensi milik klien (verifikasi kepemilikan desainer).
-     */
     public function downloadReferensi($id)
     {
         $idDesainer = $this->idDesainerLogin();
@@ -93,9 +75,6 @@ class CdesainerPesanan extends Controller
         return response()->download(public_path($pesanan->file_referensi));
     }
 
-    /**
-     * S3-2-a: Perbarui status pengerjaan pesanan + catat ke riwayat_status_pesanan.
-     */
     public function updateStatus(Request $request, $id)
     {
         $validated = $request->validate([
@@ -131,9 +110,6 @@ class CdesainerPesanan extends Controller
         ]);
     }
 
-    /**
-     * S3-3-a: Unggah file hasil awal/preview ke public/uploads/hasil_desain/ + simpan ke MySQL.
-     */
     public function uploadHasilAwal(Request $request, $id)
     {
         $validated = $request->validate([
@@ -176,7 +152,6 @@ class CdesainerPesanan extends Controller
         $file->move($folderTujuan, $namaFile);
         $pathRelatif = 'uploads/hasil_desain/' . $namaFile;
 
-        // Hapus file hasil awal lama bila diganti
         if (!empty($pesanan->file_hasil_awal ?? null) && File::exists(public_path($pesanan->file_hasil_awal))) {
             File::delete(public_path($pesanan->file_hasil_awal));
         }
@@ -190,9 +165,6 @@ class CdesainerPesanan extends Controller
         ]);
     }
 
-    /**
-     * S3-3-b: Halaman daftar pesanan Hasil Final milik desainer login.
-     */
     public function hasilFinal(Request $request)
     {
         $judul = 'Hasil Final';
@@ -205,9 +177,6 @@ class CdesainerPesanan extends Controller
         return view('desainer.hasil-final', compact('judul', 'profilNav', 'daftarHasilFinal'));
     }
 
-    /**
-     * S3-3-b: Unggah file master hasil final ke public/uploads/hasil_desain/ + ubah status menjadi SELESAI.
-     */
     public function uploadHasilFinal(Request $request, $id)
     {
         $validated = $request->validate([

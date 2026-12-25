@@ -9,7 +9,6 @@
      data-aktif="{{ $chatbotAktif ? '1' : '0' }}"
      data-tanya-awal="{{ $tanyaAwal }}">
 
-    {{-- Sidebar Kiri Sederhana (FAQ Dinamis dari DB chatbot_faq) --}}
     <aside class="ap-simple-side" id="sidebarAssistant" aria-label="Daftar FAQ & Riwayat Chat">
         <div class="ap-simple-side__head">
             <h2>Viz3D Assistant</h2>
@@ -47,7 +46,6 @@
 
     <div class="ap-backdrop" id="backdropAssistant"></div>
 
-    {{-- Area Utama Chat Sederhana --}}
     <main class="ap-simple-main">
         <div class="ap-simple-top">
             <div class="d-flex align-items-center gap-2">
@@ -73,7 +71,6 @@
                 </div>
             @endif
 
-            {{-- Tampilan Awal Sederhana --}}
             <div class="ap-simple-empty" id="tampilanSapaanAwal">
                 <h2>Halo, ada yang bisa dibantu?</h2>
                 <p>Tanyakan seputar layanan Desain Grafis, 3D Modelling, rekomendasi paket sesuai budget, atau informasi lainnya di Viz3D.</p>
@@ -90,11 +87,9 @@
                 @endif
             </div>
 
-            {{-- Log Pesan --}}
             <div class="ap-simple-log" id="logPesanChat" aria-live="polite"></div>
         </div>
 
-        {{-- Kotak Input Pesan Sederhana --}}
         <form class="ap-simple-composer" id="formChatAssistant" action="{{ route('publik.assistant.tanya') }}" method="POST" novalidate>
             @csrf
             <div class="ap-simple-box">

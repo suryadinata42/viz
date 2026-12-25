@@ -25,7 +25,6 @@
          data-url-buat="{{ route('klien.pesanan.buat') }}">
     <div class="container">
 
-        {{-- Banner Notifikasi PERUBAHAN STATUS PESANAN (hanya tampil jika ada pesanan) --}}
         @if ($pesananAwal)
             <div class="lp-notif-banner" id="bannerPerubahanStatus" role="status" aria-live="polite">
                 <span class="lp-notif-ik"><i class="fa-solid fa-check"></i></span>
@@ -41,7 +40,6 @@
             </div>
         @endif
 
-        {{-- Navigasi Atas & Judul Halaman sesuai Wireframe 9 --}}
         <div class="lp-head">
             <a href="{{ route('publik.beranda') }}" class="lp-kembali">
                 <i class="fa-solid fa-arrow-left"></i>
@@ -52,7 +50,6 @@
         </div>
 
         @if (!$pesananAwal)
-            {{-- Kondisi Klien Belum Memiliki Pesanan di MySQL --}}
             <div class="lp-panel text-center py-5">
                 <i class="fa-regular fa-folder-open mb-3" style="font-size:2.5rem;color:#9ca3af;"></i>
                 <h2 style="font-size:1.2rem;font-weight:700;">Belum Ada Pesanan untuk Dilacak</h2>
@@ -65,13 +62,10 @@
                 </a>
             </div>
         @else
-            {{-- Tata Letak 2 Kolom sesuai Wireframe 9 --}}
             <div class="lp-grid">
 
-                {{-- ==================== KOLOM KIRI: CARI & HASIL PELACAKAN ==================== --}}
                 <div class="lp-kolom-kiri">
                     <div class="lp-panel">
-                        {{-- Form Cari Nomor Pesanan -> POST /pesanan/lacak/cari --}}
                         <form id="formCariPesanan" class="lp-cari-blok" novalidate>
                             <label for="inputCariNoPesanan" class="lp-label">Cari Nomor Pesanan :</label>
                             <div class="lp-cari-bar">
@@ -101,14 +95,12 @@
                             @endif
                         </form>
 
-                        {{-- Kartu HASIL PELACAKAN : No. Pesanan --}}
                         <div class="kartu-status lp-hasil-kartu" id="kartuHasilPelacakan">
                             <div class="lp-hasil-kepala">
                                 <h2>HASIL PELACAKAN : <span id="lacakNoPesanan">{{ $pesananAwal['no_pesanan'] }}</span></h2>
                                 <span class="lp-pill-status {{ $kelasBadge($pesananAwal['status']) }}" id="lacakBadgeStatus">{{ $pesananAwal['status'] }}</span>
                             </div>
 
-                            {{-- Info Ringkas Pesanan --}}
                             <div class="info-pesanan lp-info-grid">
                                 <div class="lp-info-item">
                                     <span class="lbl">Layanan</span>
@@ -135,7 +127,6 @@
                                 </div>
                             </div>
 
-                            {{-- Stepper Progres Pengerjaan Real-Time --}}
                             <div class="lp-sub-blok">
                                 <h3>Status Terkini</h3>
                                 <ol class="stepper lp-stepper" id="stepperProgres" aria-label="Tahapan Pengerjaan Pesanan">
@@ -159,7 +150,6 @@
                                 </ol>
                             </div>
 
-                            {{-- Riwayat Perubahan Status Kronologis dari MySQL --}}
                             <div class="lp-sub-blok">
                                 <h3>Riwayat Perubahan Status</h3>
                                 <div class="lp-riwayat-box">
@@ -183,13 +173,11 @@
                                 </div>
                             </div>
 
-                            {{-- Tombol Aksi Lanjutan (dinamis mengikuti status pesanan) --}}
                             <div class="lp-aksi-lanjutan" id="wadahAksiLanjutan"></div>
                         </div>
                     </div>
                 </div>
 
-                {{-- ==================== KOLOM KANAN: RIWAYAT PESANAN ==================== --}}
                 <aside class="lp-kolom-kanan" aria-label="Riwayat Pesanan">
                     <div class="lp-panel">
                         <div class="lp-riwayat-kepala">
@@ -233,7 +221,6 @@
         @endif
     </div>
 
-    {{-- Data Pesanan Asli dari MySQL untuk Inisialisasi Awal --}}
     <script type="application/json" id="dataPesananLacak">@json($daftarPesananLacak)</script>
     <script type="application/json" id="dataPesananAwal">@json($pesananAwal)</script>
 </section>

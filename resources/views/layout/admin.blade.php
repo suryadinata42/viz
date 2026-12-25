@@ -1,5 +1,7 @@
 @php
-    $adminNav = $adminNav ?? ['nama' => 'admin 1'];
+    $userAdmin = \Illuminate\Support\Facades\Auth::user();
+    $adminNav = $adminNav ?? ['nama' => $userAdmin->name ?? 'Admin'];
+    $inisialAdmin = strtoupper(substr($adminNav['nama'], 0, 1));
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -18,7 +20,6 @@
 <body class="bg-gradasi">
 <div class="ad-page">
 
-    {{-- Top bar Panel Admin sesuai docs/navbar/navbar-admin.png & wireframe/1.png --}}
     <header class="ad-top">
         <a href="{{ route('publik.beranda') }}" class="ad-logo" title="Halaman Utama Viz3D">
             <img src="{{ asset('assets/images/Logo.png') }}" alt="Viz3D">
@@ -26,25 +27,22 @@
         <span class="ad-top-judul">Panel admin</span>
 
         <div class="ad-top-kanan">
-            <a href="#notifikasi" class="ad-lonceng" id="tombolNotifikasiAdmin" aria-label="Notifikasi Admin">
-                <i class="fa-regular fa-bell"></i>
-                <span class="n">3</span>
-            </a>
-
             <div class="ad-user">
-                <span class="ad-av">A</span>
+                <span class="ad-av">{{ $inisialAdmin }}</span>
                 <span class="teks">{{ $adminNav['nama'] }}</span>
             </div>
 
-            <button type="button" class="ad-btn garis kecil" id="tombolKeluarAdmin">
-                <i class="fa-solid fa-right-from-bracket"></i>
-                <span>Keluar</span>
-            </button>
+            <form id="formLogoutAdmin" action="{{ route('logout') }}" method="POST" style="margin:0;">
+                @csrf
+                <button type="button" class="ad-btn garis kecil" id="tombolKeluarAdmin">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Keluar</span>
+                </button>
+            </form>
         </div>
     </header>
 
     <div class="ad-layout">
-        {{-- Sidebar MENU ADMIN sesuai docs/navbar/navbar-admin.png & wireframe/1.png --}}
         <aside class="ad-nav" aria-label="Menu Admin">
             <div class="ad-nav-judul">MENU ADMIN</div>
             <ul>
@@ -100,7 +98,6 @@
             </ul>
         </aside>
 
-        {{-- Area konten utama --}}
         <main class="ad-main">
             <nav aria-label="Breadcrumb">
                 <ol class="ad-breadcrumb">
@@ -123,34 +120,8 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('.menu-admin-segera').forEach(function (menu) {
-            menu.addEventListener('click', function (e) {
-                e.preventDefault();
-                Swal.fire({
-                    icon: 'info',
-                    title: menu.textContent.trim(),
-                    text: 'Halaman ' + (menu.getAttribute('data-modul') || '') + ' akan dikerjakan pada modul berikutnya.',
-                    background: '#FFCB56', color: '#3D2800', iconColor: '#3D2800',
-                    confirmButtonText: 'Mengerti',
-                    buttonsStyling: false,
-                    customClass: { confirmButton: 'ad-btn gelap' }
-                });
-            });
-        });
-
-        var tombolNotif = document.getElementById('tombolNotifikasiAdmin');
-        if (tombolNotif) {
-            tombolNotif.addEventListener('click', function (e) {
-                e.preventDefault();
-                Swal.fire({
-                    toast: true, position: 'top-end', timer: 2600, showConfirmButton: false,
-                    icon: 'info', title: '3 pengajuan verifikasi desainer & pembaruan katalog.',
-                    background: '#9FED72', color: '#143601', iconColor: '#143601'
-                });
-            });
-        }
-
         var tombolKeluar = document.getElementById('tombolKeluarAdmin');
+        var formKeluar = document.getElementById('formLogoutAdmin');
         if (tombolKeluar) {
             tombolKeluar.addEventListener('click', function () {
                 Swal.fire({
@@ -164,7 +135,8 @@
                     customClass: { confirmButton: 'ad-btn gelap', cancelButton: 'ad-btn garis' }
                 }).then(function (hasil) {
                     if (hasil.isConfirmed) {
-                        window.location.href = '{{ route('publik.beranda') }}';
+                        if (formKeluar) formKeluar.submit();
+                        else window.location.href = '{{ route('publik.beranda') }}';
                     }
                 });
             });

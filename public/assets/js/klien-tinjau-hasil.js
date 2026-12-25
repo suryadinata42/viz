@@ -1,9 +1,3 @@
-/* ==========================================================================
-   Viz3D — Modul #7: Meninjau Hasil & Mengajukan Revisi (Terhubung 100% ke MySQL)
-   - S4-3-d : Meninjau Hasil Awal, Layar Penuh, & Setujui Hasil -> PUT /pesanan/tinjau-hasil/{id}/setujui
-   - S4-7-a : Mengajukan Revisi -> POST /pesanan/tinjau-hasil/{id}/revisi
-   - S4-9-a : Mengisi Ulang Kuota Revisi -> POST /pesanan/tinjau-hasil/{id}/isi-ulang-kuota
-   ========================================================================== */
 (function () {
     'use strict';
 
@@ -71,7 +65,6 @@
         });
     });
 
-    /* ---------------- 1. Pratinjau Gambar Utama & Thumbnail Pendukung (S4-3-d) ---------------- */
     thumbs.forEach((btn) => {
         btn.addEventListener('click', () => {
             if (!gambarUtama) return;
@@ -90,18 +83,15 @@
         }
     });
 
-    /* ---------------- 2. Keputusan Klien: Setujui Hasil (S4-3-d -> Form PUT MySQL) ---------------- */
     btnSetujui?.addEventListener('click', () => {
         if (sudahDisetujui) return;
         bukaDialog(modalSetuju);
     });
 
-    /* ---------------- 3. Tombol Komplain ---------------- */
     btnKomplain?.addEventListener('click', () => {
         window.location.href = root.dataset.urlKomplain || '/komplain';
     });
 
-    /* ---------------- 4. Ajukan Revisi & Isi Ulang Kuota (S4-7-a & S4-9-a -> MySQL) ---------------- */
     function perbaruiTotalKuota() {
         if (!formTopup || !totalBayarKuota) return;
         const terpilih = formTopup.querySelector('input[name="paket_kuota"]:checked');
