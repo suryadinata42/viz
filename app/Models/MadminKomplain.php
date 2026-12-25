@@ -2,13 +2,55 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 
-class MadminKomplain
+class MadminKomplain extends Model
 {
+    use HasFactory;
+
+    protected $table = 'komplain';
+    protected $fillable = [
+        'no_tiket',
+        'id_pesanan',
+        'id_klien',
+        'id_desainer',
+        'kategori_komplain',
+        'deskripsi',
+        'bukti_lampiran',
+        'status_komplain',
+        'tanggapan_admin',
+        'tindakan_admin',
+        'nominal_refund',
+        'metode_refund',
+        'id_desainer_pengganti',
+        'id_admin',
+        'waktu_ditanggapi',
+    ];
+
+    public function pesanan()
+    {
+        return $this->belongsTo(Mpesanan::class, 'id_pesanan');
+    }
+
+    public function klien()
+    {
+        return $this->belongsTo(User::class, 'id_klien');
+    }
+
+    public function desainer()
+    {
+        return $this->belongsTo(User::class, 'id_desainer');
+    }
+
+    public function admin()
+    {
+        return $this->belongsTo(User::class, 'id_admin');
+    }
     public const STATUS_DITERIMA = 'Diterima';
     public const STATUS_DIPROSES = 'Diproses';
     public const STATUS_SELESAI  = 'Selesai';

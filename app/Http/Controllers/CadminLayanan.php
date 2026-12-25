@@ -4,39 +4,30 @@ namespace App\Http\Controllers;
 
 use App\Models\MadminLayanan;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class CadminLayanan extends Controller
 {
     public function index(Request $request)
     {
         $judul = 'Kelola Katalog Layanan';
-        $daftarLayananDb = collect();
 
-        if (Schema::hasTable('katalog_layanan')) {
-            $query = DB::table('katalog_layanan')
-                ->select('katalog_layanan.*')
-                ->orderBy('katalog_layanan.created_at', 'desc');
+        $query = MadminLayanan::orderBy('created_at', 'desc');
 
-            $cari = trim((string) $request->query('cari', ''));
-            $kategori = trim((string) $request->query('kategori', ''));
+        $cari = trim((string) $request->query('cari', ''));
+        $kategori = trim((string) $request->query('kategori', ''));
 
-            if ($cari !== '') {
-                $query->where(function ($q) use ($cari) {
-                    $q->where('katalog_layanan.nama_layanan', 'like', '%' . $cari . '%')
-                      ->orWhere('katalog_layanan.deskripsi', 'like', '%' . $cari . '%');
-                });
-            }
-
-            if ($kategori !== '') {
-                $query->where('katalog_layanan.kategori', $kategori);
-            }
-
-            $daftarLayananDb = $query->get();
+        if ($cari !== '') {
+            $query->where(function ($q) use ($cari) {
+                $q->where('nama_layanan', 'like', '%' . $cari . '%')
+                  ->orWhere('deskripsi', 'like', '%' . $cari . '%');
+            });
         }
 
-        $daftarLayanan = collect($daftarLayananDb)->map(function ($row) {
+        if ($kategori !== '') {
+            $query->where('kategori', $kategori);
+        }
+
+        $daftarLayanan = $query->get()->map(function ($row) {
             $kategori = $row->kategori ?? 'Desain Grafis';
             return [
                 'id'        => $row->id,
@@ -56,20 +47,12 @@ class CadminLayanan extends Controller
 
     private function kodeLayanan(): string
     {
-        if (!Schema::hasTable('katalog_layanan')) {
-            return 'LYN-0001';
-        }
-
-        $terakhir = DB::table('katalog_layanan')
-            ->where('id_layanan', 'like', 'LYN-%')
+        $terakhir = MadminLayanan::where('id_layanan', 'like', 'LYN-%')
             ->orderByDesc('id_layanan')
             ->value('id_layanan');
 
-        if (empty($terakhir)) {
-            return 'LYN-0001';
-        }
+        $nomorBaru = $terakhir ? ((int) substr((string) $terakhir, 4)) + 1 : 1;
 
-        $nomorBaru = ((int) substr((string) $terakhir, 4)) + 1;
         return 'LYN-' . str_pad((string) $nomorBaru, 4, '0', STR_PAD_LEFT);
     }
 
@@ -83,8 +66,7 @@ class CadminLayanan extends Controller
     public function edit($id)
     {
         $judul = 'Ubah Layanan';
-        $mlayanan = new MadminLayanan();
-        $layanan = $mlayanan->cariById((int) $id);
+        $layanan = MadminLayanan::find((int) $id);
 
         if (!$layanan) {
             return redirect()->route('admin.layanan')->with('status', [
@@ -116,9 +98,15 @@ class CadminLayanan extends Controller
             'estimasi.required'  => 'Estimasi waktu pengerjaan wajib diisi.',
         ]);
 
-        $validated['id_layanan'] = $this->kodeLayanan();
-        $mlayanan = new MadminLayanan();
-        $mlayanan->simpan($validated);
+        MadminLayanan::create([
+            'id_layanan'    => $this->kodeLayanan(),
+            'kategori'      => $validated['kategori'],
+            'nama_layanan'  => $validated['nama'],
+            'deskripsi'     => $validated['deskripsi'],
+            'harga'         => (int) $validated['harga'],
+            'estimasi_hari' => (int) $validated['estimasi'],
+            'status_aktif'  => 1,
+        ]);
 
         return redirect()->route('admin.layanan')->with('status', [
             'judul' => 'Layanan Berhasil Disimpan',
@@ -143,8 +131,13 @@ class CadminLayanan extends Controller
             'estimasi.required'  => 'Estimasi waktu pengerjaan wajib diisi.',
         ]);
 
-        $mlayanan = new MadminLayanan();
-        $mlayanan->ubah((int) $id, $validated);
+        MadminLayanan::where('id', (int) $id)->update([
+            'kategori'      => $validated['kategori'],
+            'nama_layanan'  => $validated['nama'],
+            'deskripsi'     => $validated['deskripsi'],
+            'harga'         => (int) $validated['harga'],
+            'estimasi_hari' => (int) $validated['estimasi'],
+        ]);
 
         return redirect()->route('admin.layanan')->with('status', [
             'judul' => 'Perubahan Disimpan',
@@ -155,8 +148,7 @@ class CadminLayanan extends Controller
 
     public function destroy($id)
     {
-        $mlayanan = new MadminLayanan();
-        $mlayanan->hapus((int) $id);
+        MadminLayanan::where('id', (int) $id)->delete();
 
         return redirect()->route('admin.layanan')->with('status', [
             'judul' => 'Layanan Dihapus',

@@ -2,12 +2,26 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-class Mpublik
+class Mpublik extends Model
 {
+    use HasFactory;
+
+    protected $table = 'katalog_layanan';
+    protected $fillable = [
+        'id_layanan',
+        'kategori',
+        'nama_layanan',
+        'deskripsi',
+        'harga',
+        'estimasi_hari',
+        'status_aktif',
+    ];
     private function tabelTersedia(string $namaTabel): bool
     {
         try {

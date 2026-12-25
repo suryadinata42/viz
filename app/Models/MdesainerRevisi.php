@@ -2,12 +2,63 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-class MdesainerRevisi
+class MdesainerRevisi extends Model
 {
+    use HasFactory;
+
+    protected $table = 'pesanan';
+    protected $fillable = [
+        'no_pesanan',
+        'id_klien',
+        'id_layanan',
+        'id_desainer',
+        'jenis_pekerjaan',
+        'paket_layanan',
+        'nama_proyek',
+        'deskripsi',
+        'deadline',
+        'format_hasil',
+        'mode_desainer',
+        'file_referensi',
+        'link_referensi',
+        'total_harga',
+        'kuota_revisi',
+        'revisi_terpakai',
+        'status_bayar',
+        'status_pengerjaan',
+        'catatan_admin',
+        'alasan_batal',
+        'file_hasil_awal',
+        'file_hasil_revisi',
+        'catatan_hasil_revisi',
+        'catatan_hasil_awal',
+        'file_hasil_final',
+        'catatan_hasil_final',
+        'catatan_revisi',
+        'file_lampiran_revisi',
+        'persetujuan_klien',
+        'waktu_selesai',
+        'jumlah_unduh_final',
+        'terakhir_diunduh_at',
+        'rating_desainer',
+        'ulasan_desainer',
+    ];
+
+    public function klien()
+    {
+        return $this->belongsTo(User::class, 'id_klien');
+    }
+
+    public function layanan()
+    {
+        return $this->belongsTo(MadminLayanan::class, 'id_layanan');
+    }
     private function tabelTersedia(string $namaTabel): bool
     {
         try {

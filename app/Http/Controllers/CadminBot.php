@@ -4,16 +4,26 @@ namespace App\Http\Controllers;
 
 use App\Models\MadminBot;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class CadminBot extends Controller
 {
     public function index(Request $request)
     {
         $judul = 'Kelola Chatbot';
-        $mbot = new MadminBot();
 
-        $daftarFaqDb = $mbot->ambilSemuaFaq($request->query('cari'));
-        $statusChatbotDb = $mbot->ambilPengaturan();
+        $query = MadminBot::orderBy('updated_at', 'desc');
+        $cari = trim((string) $request->query('cari', ''));
+
+        if ($cari !== '') {
+            $query->where(function ($q) use ($cari) {
+                $q->where('pertanyaan', 'like', '%' . $cari . '%')
+                  ->orWhere('jawaban', 'like', '%' . $cari . '%');
+            });
+        }
+
+        $daftarFaqDb = $query->get();
+        $statusChatbotDb = DB::table('pengaturan_chatbot')->orderBy('id', 'asc')->first();
 
         $statusChatbot = [
             'aktif' => isset($statusChatbotDb) ? (bool) $statusChatbotDb->is_aktif : true,
@@ -22,7 +32,7 @@ class CadminBot extends Controller
                 : '-',
         ];
 
-        $daftarFaqAdmin = collect($daftarFaqDb)->map(function ($row) {
+        $daftarFaqAdmin = $daftarFaqDb->map(function ($row) {
             return [
                 'id'         => $row->id,
                 'pertanyaan' => $row->pertanyaan ?? '-',
@@ -45,8 +55,7 @@ class CadminBot extends Controller
     public function edit($id)
     {
         $judul = 'Ubah Data Chatbot';
-        $mbot = new MadminBot();
-        $faq = $mbot->cariFaqById((int) $id);
+        $faq = MadminBot::find((int) $id);
 
         if (!$faq) {
             return redirect()->route('admin.chatbot')->with('status', [
@@ -61,8 +70,20 @@ class CadminBot extends Controller
 
     public function toggleStatus()
     {
-        $mbot = new MadminBot();
-        $statusBaru = $mbot->toggleStatus();
+        $pengaturan = DB::table('pengaturan_chatbot')->orderBy('id', 'asc')->first();
+        $statusBaru = !($pengaturan ? (bool) $pengaturan->is_aktif : true);
+
+        if ($pengaturan) {
+            DB::table('pengaturan_chatbot')
+                ->where('id', $pengaturan->id)
+                ->update(['is_aktif' => $statusBaru ? 1 : 0, 'updated_at' => now()]);
+        } else {
+            DB::table('pengaturan_chatbot')->insert([
+                'is_aktif'   => $statusBaru ? 1 : 0,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
 
         return redirect()->route('admin.chatbot')->with('status', [
             'judul' => 'Status Chatbot Diperbarui',
@@ -80,8 +101,10 @@ class CadminBot extends Controller
             'jawaban.required' => 'Jawaban yang diinginkan wajib diisi.',
         ]);
 
-        $mbot = new MadminBot();
-        $mbot->simpanFaq($validated);
+        MadminBot::create([
+            'pertanyaan' => $validated['pertanyaan'] ?? null,
+            'jawaban'    => $validated['jawaban'],
+        ]);
 
         return redirect()->route('admin.chatbot')->with('status', [
             'judul' => 'Data Chatbot Disimpan',
@@ -99,8 +122,10 @@ class CadminBot extends Controller
             'jawaban.required' => 'Jawaban yang diinginkan wajib diisi.',
         ]);
 
-        $mbot = new MadminBot();
-        $mbot->ubahFaq((int) $id, $validated);
+        MadminBot::where('id', (int) $id)->update([
+            'pertanyaan' => $validated['pertanyaan'] ?? null,
+            'jawaban'    => $validated['jawaban'],
+        ]);
 
         return redirect()->route('admin.chatbot')->with('status', [
             'judul' => 'Data Chatbot Diperbarui',
@@ -111,8 +136,7 @@ class CadminBot extends Controller
 
     public function destroy($id)
     {
-        $mbot = new MadminBot();
-        $mbot->hapusFaq((int) $id);
+        MadminBot::where('id', (int) $id)->delete();
 
         return redirect()->route('admin.chatbot')->with('status', [
             'judul' => 'Data Chatbot Dihapus',

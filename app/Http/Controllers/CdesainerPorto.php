@@ -7,7 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Schema;
 
 class CdesainerPorto extends Controller
 {
@@ -21,17 +20,42 @@ class CdesainerPorto extends Controller
         return in_array(strtolower($ekstensi), ['glb', 'gltf'], true) ? '3d' : 'image';
     }
 
+    private function ambilProfilDesainer(int $idDesainer): ?object
+    {
+        return DB::table('users')
+            ->select('id', 'name as nama', 'status_ketersediaan', 'spesialisasi')
+            ->where('id', $idDesainer)
+            ->first();
+    }
+
+    private function buatKodePortofolio(): string
+    {
+        $terakhir = MdesainerPorto::where('id_portofolio', 'like', 'PRT-%')
+            ->orderByDesc('id_portofolio')
+            ->value('id_portofolio');
+
+        $nomorBaru = $terakhir ? ((int) substr((string) $terakhir, 4)) + 1 : 1;
+
+        return 'PRT-' . str_pad((string) $nomorBaru, 4, '0', STR_PAD_LEFT);
+    }
+
     private function siapkanProfilDesainer(?object $profilDesainer): array
     {
         $profilSession = session('profil_desainer');
         $namaLogin = Auth::user()->name ?? 'Desainer';
 
         if (!empty($profilDesainer)) {
-            $spesDb = json_decode($profilDesainer->spesialisasi ?? '[]', true);
+            $rawSpes = trim((string) ($profilDesainer->spesialisasi ?? ''));
+            $spesDb = json_decode($rawSpes, true);
+            if (!is_array($spesDb)) {
+                $spesDb = $rawSpes !== ''
+                    ? array_values(array_filter(array_map('trim', explode(',', $rawSpes))))
+                    : [];
+            }
             $profil = [
                 'nama'         => $profilDesainer->nama ?? $namaLogin,
                 'status'       => $profilDesainer->status_ketersediaan ?? 'Tersedia',
-                'spesialisasi' => is_array($spesDb) && count($spesDb) ? $spesDb : ['Desain Grafis', '3D Modelling'],
+                'spesialisasi' => count($spesDb) ? $spesDb : ['Desain Grafis', '3D Modelling'],
             ];
         } elseif (is_array($profilSession)) {
             $profil = $profilSession;
@@ -53,34 +77,27 @@ class CdesainerPorto extends Controller
     {
         $judul = 'Portofolio Saya';
         $idDesainer = $this->idDesainerAktif();
-        $mporto = new MdesainerPorto();
-        $daftarKarya = collect();
 
-        if (Schema::hasTable('mengelola_portofolio')) {
-            $query = DB::table('mengelola_portofolio')
-                ->leftJoin('users as desainer', 'mengelola_portofolio.id_desainer', '=', 'desainer.id')
-                ->select('mengelola_portofolio.*', 'desainer.name as nama_desainer')
-                ->where('mengelola_portofolio.id_desainer', $idDesainer)
-                ->orderBy('mengelola_portofolio.created_at', 'desc');
+        $query = MdesainerPorto::where('id_desainer', $idDesainer)
+            ->orderBy('created_at', 'desc');
 
-            $cari = trim((string) $request->query('cari', ''));
-            $kategori = trim((string) $request->query('kategori', ''));
+        $cari = trim((string) $request->query('cari', ''));
+        $kategori = trim((string) $request->query('kategori', ''));
 
-            if ($cari !== '') {
-                $query->where(function ($sub) use ($cari) {
-                    $sub->where('mengelola_portofolio.nama_karya', 'like', '%' . $cari . '%')
-                        ->orWhere('mengelola_portofolio.deskripsi', 'like', '%' . $cari . '%');
-                });
-            }
-
-            if ($kategori !== '') {
-                $query->where('mengelola_portofolio.kategori', $kategori);
-            }
-
-            $daftarKarya = $query->get();
+        if ($cari !== '') {
+            $query->where(function ($sub) use ($cari) {
+                $sub->where('nama_karya', 'like', '%' . $cari . '%')
+                    ->orWhere('deskripsi', 'like', '%' . $cari . '%');
+            });
         }
 
-        $profilDesainer = $mporto->ambilProfilDesainer($idDesainer);
+        if ($kategori !== '') {
+            $query->where('kategori', $kategori);
+        }
+
+        $daftarKarya = $query->get();
+
+        $profilDesainer = $this->ambilProfilDesainer($idDesainer);
         $dataProfil = $this->siapkanProfilDesainer($profilDesainer);
         $profil = $dataProfil['profil'];
         $profilNav = $dataProfil['profilNav'];
@@ -88,34 +105,14 @@ class CdesainerPorto extends Controller
         return view('desainer.portofolio.view', compact('judul', 'daftarKarya', 'profilDesainer', 'profil', 'profilNav'));
     }
 
-    private function kodePortofolio(): string
-    {
-        if (!Schema::hasTable('mengelola_portofolio')) {
-            return 'PRT-0001';
-        }
-
-        $terakhir = DB::table('mengelola_portofolio')
-            ->where('id_portofolio', 'like', 'PRT-%')
-            ->orderByDesc('id_portofolio')
-            ->value('id_portofolio');
-
-        if (empty($terakhir)) {
-            return 'PRT-0001';
-        }
-
-        $nomorBaru = ((int) substr((string) $terakhir, 4)) + 1;
-        return 'PRT-' . str_pad((string) $nomorBaru, 4, '0', STR_PAD_LEFT);
-    }
-
     public function create()
     {
         $judul = 'Tambah Karya Portofolio';
         $idDesainer = $this->idDesainerAktif();
-        $mporto = new MdesainerPorto();
-        $profilDesainer = $mporto->ambilProfilDesainer($idDesainer);
+        $profilDesainer = $this->ambilProfilDesainer($idDesainer);
         $dataProfil = $this->siapkanProfilDesainer($profilDesainer);
         $profilNav = $dataProfil['profilNav'];
-        $kodePortofolio = $this->kodePortofolio();
+        $kodePortofolio = $this->buatKodePortofolio();
 
         return view('desainer.portofolio.tambah', compact('judul', 'profilDesainer', 'profilNav', 'kodePortofolio'));
     }
@@ -124,8 +121,9 @@ class CdesainerPorto extends Controller
     {
         $judul = 'Ubah Karya Portofolio';
         $idDesainer = $this->idDesainerAktif();
-        $mporto = new MdesainerPorto();
-        $karya = $mporto->cariMilikDesainer((int) $id, $idDesainer);
+        $karya = MdesainerPorto::where('id', (int) $id)
+            ->where('id_desainer', $idDesainer)
+            ->first();
 
         if (!$karya) {
             return redirect()->route('desainer.portofolio')->with('status', [
@@ -135,7 +133,7 @@ class CdesainerPorto extends Controller
             ]);
         }
 
-        $profilDesainer = $mporto->ambilProfilDesainer($idDesainer);
+        $profilDesainer = $this->ambilProfilDesainer($idDesainer);
         $dataProfil = $this->siapkanProfilDesainer($profilDesainer);
         $profilNav = $dataProfil['profilNav'];
 
@@ -191,9 +189,8 @@ class CdesainerPorto extends Controller
         }
         $file->move($folderTujuan, $namaFile);
 
-        $mporto = new MdesainerPorto();
-        $mporto->simpan([
-            'id_portofolio' => $this->kodePortofolio(),
+        MdesainerPorto::create([
+            'id_portofolio' => $this->buatKodePortofolio(),
             'id_desainer'   => $this->idDesainerAktif(),
             'kategori'      => $request->kategori,
             'nama_karya'    => $request->nama,
@@ -212,8 +209,9 @@ class CdesainerPorto extends Controller
     public function update(Request $request, $id)
     {
         $idDesainer = $this->idDesainerAktif();
-        $mporto = new MdesainerPorto();
-        $karya = $mporto->cariMilikDesainer((int) $id, $idDesainer);
+        $karya = MdesainerPorto::where('id', (int) $id)
+            ->where('id_desainer', $idDesainer)
+            ->first();
 
         if (!$karya) {
             return redirect()->route('desainer.portofolio')->with('status', [
@@ -270,7 +268,7 @@ class CdesainerPorto extends Controller
             $dataUpdate['tipe_file'] = $this->deteksiTipeFile($ekstensi);
         }
 
-        $mporto->ubah((int) $id, $idDesainer, $dataUpdate);
+        $karya->update($dataUpdate);
 
         return redirect()->route('desainer.portofolio')->with('status', [
             'judul' => 'Berhasil',
@@ -282,8 +280,9 @@ class CdesainerPorto extends Controller
     public function destroy($id)
     {
         $idDesainer = $this->idDesainerAktif();
-        $mporto = new MdesainerPorto();
-        $karya = $mporto->cariMilikDesainer((int) $id, $idDesainer);
+        $karya = MdesainerPorto::where('id', (int) $id)
+            ->where('id_desainer', $idDesainer)
+            ->first();
 
         if (!$karya) {
             return redirect()->route('desainer.portofolio')->with('status', [
@@ -297,7 +296,7 @@ class CdesainerPorto extends Controller
             File::delete(public_path($karya->file_karya));
         }
 
-        $mporto->hapus((int) $id, $idDesainer);
+        $karya->delete();
 
         return redirect()->route('desainer.portofolio')->with('status', [
             'judul' => 'Terhapus',
@@ -321,22 +320,15 @@ class CdesainerPorto extends Controller
             'spesialisasi.min'      => 'Pilih minimal satu bidang spesialisasi.',
         ]);
 
-        $mporto = new MdesainerPorto();
-        $tersimpan = $mporto->perbaruiKetersediaan(
-            $this->idDesainerAktif(),
-            $request->status,
-            $request->spesialisasi
-        );
+        $idDesainer = $this->idDesainerAktif();
+        $data = [
+            'status_ketersediaan' => $request->status,
+            'spesialisasi'        => implode(', ', array_values($request->spesialisasi)),
+            'updated_at'          => now(),
+        ];
 
-        if (!$tersimpan) {
-            session([
-                'profil_desainer' => [
-                    'nama'         => Auth::user()->name ?? 'Desainer',
-                    'status'       => $request->status,
-                    'spesialisasi' => array_values($request->spesialisasi),
-                ],
-            ]);
-        }
+        DB::table('users')->where('id', $idDesainer)->update($data);
+        DB::table('kelola_desainer')->where('id_user', $idDesainer)->update($data);
 
         return redirect()->route('desainer.portofolio')->with('status', [
             'judul' => 'Berhasil',

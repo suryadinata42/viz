@@ -2,12 +2,33 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-class MadminVerifikasi
+class MadminVerifikasi extends Model
 {
+    use HasFactory;
+
+    protected $table = 'verifikasi_desainer';
+    protected $fillable = [
+        'id_user',
+        'nama',
+        'no_whatsapp',
+        'email',
+        'spesialisasi',
+        'sampel_portofolio',
+        'komisi_persen',
+        'status_verifikasi',
+        'alasan_tolak',
+    ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'id_user');
+    }
     public const STATUS_MENUNGGU = 'Menunggu Verifikasi Admin';
 
     private function tabelTersedia(string $namaTabel): bool

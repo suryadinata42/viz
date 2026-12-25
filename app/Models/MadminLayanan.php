@@ -2,85 +2,21 @@
 
 namespace App\Models;
 
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
-class MadminLayanan
+class MadminLayanan extends Model
 {
-    public function tabelTersedia(): bool
-    {
-        try {
-            return Schema::hasTable('katalog_layanan');
-        } catch (\Throwable $e) {
-            return false;
-        }
-    }
+    use HasFactory;
 
-    public function ambilSemua(?string $cari = null, ?string $kategori = null): Collection
-    {
-        if (!$this->tabelTersedia()) {
-            return collect();
-        }
-
-        $query = DB::table('katalog_layanan');
-
-        if (!empty($cari)) {
-            $query->where(function ($q) use ($cari) {
-                $q->where('nama_layanan', 'like', '%' . $cari . '%')
-                  ->orWhere('deskripsi', 'like', '%' . $cari . '%');
-            });
-        }
-
-        if (!empty($kategori)) {
-            $query->where('kategori', $kategori);
-        }
-
-        return $query->orderBy('created_at', 'desc')->get();
-    }
-
-    public function cariById(int $id): ?object
-    {
-        if (!$this->tabelTersedia()) {
-            return null;
-        }
-
-        return DB::table('katalog_layanan')->where('id', $id)->first();
-    }
-
-    public function simpan(array $data): int
-    {
-        return (int) DB::table('katalog_layanan')->insertGetId([
-            'id_layanan'    => $data['id_layanan'],
-            'kategori'      => $data['kategori'],
-            'nama_layanan'  => $data['nama'],
-            'deskripsi'     => $data['deskripsi'],
-            'harga'         => (int) $data['harga'],
-            'estimasi_hari' => (int) $data['estimasi'],
-            'status_aktif'  => 1,
-            'created_at'    => now(),
-            'updated_at'    => now(),
-        ]);
-    }
-
-    public function ubah(int $id, array $data): int
-    {
-        return DB::table('katalog_layanan')
-            ->where('id', $id)
-            ->update([
-                'kategori'      => $data['kategori'],
-                'nama_layanan'  => $data['nama'],
-                'deskripsi'     => $data['deskripsi'],
-                'harga'         => (int) $data['harga'],
-                'estimasi_hari' => (int) $data['estimasi'],
-                'updated_at'    => now(),
-            ]);
-    }
-
-    public function hapus(int $id): int
-    {
-        return DB::table('katalog_layanan')
-            ->where('id', $id)
-            ->delete();
-    }
+    protected $table = 'katalog_layanan';
+    protected $fillable = [
+        'id_layanan',
+        'kategori',
+        'nama_layanan',
+        'deskripsi',
+        'harga',
+        'estimasi_hari',
+        'status_aktif',
+    ];
 }

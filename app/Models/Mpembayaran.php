@@ -2,10 +2,29 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
-class Mpembayaran
+class Mpembayaran extends Model
 {
+    use HasFactory;
+
+    protected $table = 'pembayaran';
+    protected $fillable = [
+        'id_pesanan',
+        'metode_pembayaran',
+        'penyedia_pembayaran',
+        'snap_token',
+        'jumlah_bayar',
+        'status_verifikasi',
+        'waktu_bayar',
+    ];
+
+    public function pesanan()
+    {
+        return $this->belongsTo(Mpesanan::class, 'id_pesanan');
+    }
     public function simpanTransaksi(array $data): int
     {
         $kolom = [

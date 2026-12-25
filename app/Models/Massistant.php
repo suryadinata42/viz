@@ -2,13 +2,22 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 
-class Massistant
+class Massistant extends Model
 {
+    use HasFactory;
+
+    protected $table = 'chatbot_faq';
+    protected $fillable = [
+        'pertanyaan',
+        'jawaban',
+    ];
     private function tabelTersedia(string $namaTabel): bool
     {
         try {
