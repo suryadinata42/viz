@@ -270,8 +270,11 @@ class Cpesanan extends Controller
         $orderId = trim((string) $request->query('order_id', ''));
         $statusQuery = strtolower(trim((string) $request->query('transaction_status', '')));
 
+        $isKlienLogin = Auth::check() && strtolower(trim((string) (Auth::user()->level ?? ''))) === 'klien';
+        $tujuanDefault = $isKlienLogin ? 'klien.pesanan.lacak' : 'publik.beranda';
+
         if ($orderId === '') {
-            return redirect()->route('klien.pesanan.buat')->with('status', [
+            return redirect()->route($tujuanDefault)->with('status', [
                 'judul' => 'Nomor Pesanan Tidak Ditemukan',
                 'pesan' => 'Parameter order_id tidak ditemukan pada tautan pengembalian pembayaran.',
                 'icon'  => 'warning',
@@ -282,7 +285,7 @@ class Cpesanan extends Controller
         $pesanan  = $mpesanan->cariPesananByNo($orderId);
 
         if (!$pesanan) {
-            return redirect()->route('klien.pesanan.buat')->with('status', [
+            return redirect()->route($tujuanDefault)->with('status', [
                 'judul' => 'Pesanan Tidak Ditemukan',
                 'pesan' => "Data pesanan {$orderId} tidak ditemukan di database.",
                 'icon'  => 'error',
@@ -339,7 +342,7 @@ class Cpesanan extends Controller
             $mpesanan->tandaiPembayaranLunas((int) $pesanan->id, $this->formatMetodeMidtrans($paymentType));
             $pesananTerbaru = $mpesanan->cariPesananByNo($orderId) ?? $pesanan;
 
-            return redirect()->route('klien.pesanan.buat')
+            return redirect()->route($tujuanDefault)
                 ->with('pesanan_sukses', [
                     'no_pesanan' => $pesananTerbaru->no_pesanan,
                     'desainer'   => $pesananTerbaru->nama_desainer ?: 'Antrean Penugasan Admin',
@@ -353,32 +356,115 @@ class Cpesanan extends Controller
         }
 
         if (in_array($transactionStatus, ['expire', 'cancel', 'deny'], true)) {
-            $mpembayaran = new Mpembayaran();
-            $mpembayaran->perbaruiStatusVerifikasi((int) $pesanan->id, 'Ditolak', $this->formatMetodeMidtrans($paymentType));
+            $mpesanan->tandaiPembayaranGagal((int) $pesanan->id, $transactionStatus, $this->formatMetodeMidtrans($paymentType));
 
-            return redirect()->route('klien.pesanan.buat')->with('status', [
-                'judul' => 'Pembayaran Tidak Selesai',
-                'pesan' => "Transaksi pesanan {$pesanan->no_pesanan} berstatus " . strtoupper($transactionStatus) . '. Silakan buat pesanan ulang.',
+            return redirect()->route($tujuanDefault)->with('status', [
+                'judul' => 'Pembayaran Gagal / Dibatalkan',
+                'pesan' => "Transaksi pesanan {$pesanan->no_pesanan} berstatus " . strtoupper($transactionStatus) . '. Silakan coba pembayaran kembali.',
                 'icon'  => 'error',
             ]);
         }
 
-        // Status masih pending -> arahkan ke Lacak Pesanan (jika login klien) atau Buat Pesanan dengan tombol Cek Status
-        $dataPending = [
-            'no_pesanan' => $pesanan->no_pesanan,
-            'desainer'   => $pesanan->nama_desainer ?: 'Antrean Penugasan Admin',
-            'status'     => $pesanan->status_pengerjaan,
-        ];
-
-        $isKlienLogin = Auth::check() && strtolower(trim((string) (Auth::user()->level ?? ''))) === 'klien';
-        $tujuanRoute  = $isKlienLogin ? 'klien.pesanan.lacak' : 'klien.pesanan.buat';
-
-        return redirect()->route($tujuanRoute)
-            ->with('midtrans_pending', $dataPending)
+        // Status masih pending -> arahkan ke Lacak Pesanan dengan info menunggu pelunasan & tombol cek status
+        return redirect()->route($tujuanDefault)
+            ->with('midtrans_pending', [
+                'no_pesanan' => $pesanan->no_pesanan,
+                'desainer'   => $pesanan->nama_desainer ?: 'Antrean Penugasan Admin',
+                'status'     => $pesanan->status_pengerjaan,
+            ])
             ->with('status', [
-                'judul' => 'Menunggu Pembayaran',
+                'judul' => 'Menunggu Pelunasan Pembayaran',
                 'pesan' => "Pembayaran untuk pesanan {$pesanan->no_pesanan} masih berstatus PENDING. Selesaikan pembayaran lalu klik Cek Status Pembayaran.",
-                'icon'  => 'warning',
+                'icon'  => 'info',
             ]);
+    }
+
+    /**
+     * Handler redirect balik (callbacks.error) saat pembayaran Midtrans Snap gagal atau dibatalkan.
+     */
+    public function pembayaranGagal(Request $request)
+    {
+        $orderId       = trim((string) $request->query('order_id', ''));
+        $statusQuery   = strtolower(trim((string) $request->query('transaction_status', '')));
+        $isKlienLogin  = Auth::check() && strtolower(trim((string) (Auth::user()->level ?? ''))) === 'klien';
+        $tujuanDefault = $isKlienLogin ? 'klien.pesanan.lacak' : 'publik.beranda';
+
+        if ($orderId === '') {
+            return redirect()->route($tujuanDefault)->with('status', [
+                'judul' => 'Pembayaran Gagal',
+                'pesan' => 'Pembayaran tidak dapat diselesaikan atau dibatalkan. Anda dapat mencoba melakukan pemesanan kembali.',
+                'icon'  => 'error',
+            ]);
+        }
+
+        $mpesanan = new Mpesanan();
+        $pesanan  = $mpesanan->cariPesananByNo($orderId);
+
+        if (!$pesanan) {
+            return redirect()->route($tujuanDefault)->with('status', [
+                'judul' => 'Pembayaran Gagal',
+                'pesan' => "Pembayaran untuk pesanan {$orderId} gagal atau dibatalkan.",
+                'icon'  => 'error',
+            ]);
+        }
+
+        // Cek status terbaru ke Midtrans agar tidak keliru menandai pesanan yang sebenarnya sudah Lunas
+        $serverKey    = trim((string) config('services.midtrans.server_key'), " \t\n\r\0\x0B\"'");
+        $isProduction = filter_var(config('services.midtrans.is_production', false), FILTER_VALIDATE_BOOLEAN);
+        $isSandbox    = !$isProduction || str_starts_with($serverKey, 'SB-');
+
+        $transactionStatus = $statusQuery ?: 'failure';
+        $fraudStatus       = '';
+        $paymentType       = null;
+
+        if ($pesanan->status_bayar !== 'Lunas' && $serverKey !== '' && !str_contains($serverKey, '*')) {
+            $statusUrl = $isSandbox
+                ? 'https://api.sandbox.midtrans.com/v2/' . urlencode($orderId) . '/status'
+                : 'https://api.midtrans.com/v2/' . urlencode($orderId) . '/status';
+
+            try {
+                $response = Http::withBasicAuth($serverKey, '')
+                    ->withoutVerifying()
+                    ->acceptJson()
+                    ->timeout(15)
+                    ->get($statusUrl);
+
+                if ($response->successful()) {
+                    $body = $response->json() ?? [];
+                    if (!empty($body['transaction_status'])) {
+                        $transactionStatus = strtolower((string) $body['transaction_status']);
+                    }
+                    $fraudStatus = strtolower((string) ($body['fraud_status'] ?? ''));
+                    $paymentType = isset($body['payment_type']) ? (string) $body['payment_type'] : null;
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Cek status Midtrans pada pembayaranGagal gagal', [
+                    'order_id' => $orderId,
+                    'error'    => $e->getMessage(),
+                ]);
+            }
+        }
+
+        $isLunas = ($pesanan->status_bayar === 'Lunas')
+            || $transactionStatus === 'settlement'
+            || ($transactionStatus === 'capture' && ($fraudStatus === '' || $fraudStatus === 'accept'));
+
+        if ($isLunas) {
+            $mpesanan->tandaiPembayaranLunas((int) $pesanan->id, $this->formatMetodeMidtrans($paymentType));
+
+            return redirect()->route($tujuanDefault)->with('status', [
+                'judul' => 'Pembayaran Berhasil',
+                'pesan' => "Pembayaran untuk pesanan {$pesanan->no_pesanan} telah terverifikasi Lunas.",
+                'icon'  => 'success',
+            ]);
+        }
+
+        $mpesanan->tandaiPembayaranGagal((int) $pesanan->id, $transactionStatus, $this->formatMetodeMidtrans($paymentType));
+
+        return redirect()->route($tujuanDefault)->with('status', [
+            'judul' => 'Pembayaran Gagal / Dibatalkan',
+            'pesan' => "Pembayaran untuk pesanan {$pesanan->no_pesanan} gagal atau dibatalkan. Anda dapat mencoba membuat pesanan atau melakukan pembayaran kembali.",
+            'icon'  => 'error',
+        ]);
     }
 }

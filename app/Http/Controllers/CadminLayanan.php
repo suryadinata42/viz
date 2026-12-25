@@ -21,7 +21,30 @@ class CadminLayanan extends Controller
             $request->query('kategori')
         );
 
-        return view('admin.layanan', compact('judul', 'daftarLayananDb'));
+        return view('admin.layanan.view', compact('judul', 'daftarLayananDb'));
+    }
+
+    public function create()
+    {
+        $judul = 'Tambah Layanan';
+        return view('admin.layanan.tambah', compact('judul'));
+    }
+
+    public function edit($id)
+    {
+        $judul = 'Ubah Layanan';
+        $mlayanan = new MadminLayanan();
+        $layanan = $mlayanan->cariById((int) $id);
+
+        if (!$layanan) {
+            return redirect()->route('admin.layanan')->with('status', [
+                'judul' => 'Tidak Ditemukan',
+                'pesan' => 'Data layanan yang ingin diubah tidak ditemukan.',
+                'icon'  => 'warning',
+            ]);
+        }
+
+        return view('admin.layanan.edit', compact('judul', 'layanan'));
     }
 
     public function store(Request $request)

@@ -14,8 +14,6 @@
             'estimasi'  => (int) ($row->estimasi_hari ?? 1),
         ];
     })->all();
-
-    $formatRupiah = fn ($angka) => 'Rp ' . number_format($angka, 0, ',', '.');
 @endphp
 
 @section('konten')
@@ -32,10 +30,10 @@
                 <i class="fa-solid fa-house"></i>
                 <span>Halaman Utama</span>
             </a>
-            <button type="button" class="ad-btn utama" id="btnBukaTambahLayanan">
+            <a href="{{ route('admin.layanan.tambah') }}" class="ad-btn utama">
                 <i class="fa-solid fa-plus"></i>
                 <span>Tambah Layanan</span>
-            </button>
+            </a>
         </div>
     </div>
 
@@ -79,7 +77,6 @@
                             data-kategori="{{ $d['kategori'] }}"
                             data-harga="{{ $d['harga'] }}"
                             data-estimasi="{{ $d['estimasi'] }}"
-                            data-url-update="{{ route('admin.layanan.update', $d['id']) }}"
                             data-url-hapus="{{ route('admin.layanan.hapus', $d['id']) }}">
                             <td class="nama" data-label="Layanan">
                                 <strong>{{ $d['nama'] }}</strong>
@@ -92,13 +89,13 @@
                                 </span>
                             </td>
                             <td class="angka" data-label="Harga">
-                                <strong>{{ $formatRupiah($d['harga']) }}</strong>
+                                <strong>{{ formatRupiah($d['harga']) }}</strong>
                             </td>
                             <td class="angka" data-label="Estimasi">
                                 {{ $d['estimasi'] }} Hari
                             </td>
                             <td class="aksi" data-label="Aksi">
-                                <button type="button" class="ad-btn garis kecil" data-aksi-layanan="ubah">Ubah</button>
+                                <a href="{{ route('admin.layanan.edit', $d['id']) }}" class="ad-btn garis kecil">Ubah</a>
                                 <button type="button" class="ad-btn garis kecil" data-aksi-layanan="hapus">Hapus</button>
                             </td>
                         </tr>
@@ -119,85 +116,6 @@
         @csrf
         @method('DELETE')
     </form>
-
-    {{-- ===== Modal Tambah Layanan & Ubah Layanan sesuai Wireframe 1 ===== --}}
-    @foreach (['tambah' => 'Tambah Layanan', 'ubah' => 'Ubah Layanan'] as $mode => $judulModal)
-        <dialog class="ad-dlg" id="modal-layanan-{{ $mode }}" aria-labelledby="judul-layanan-{{ $mode }}">
-            <form id="form-layanan-{{ $mode }}"
-                  action="{{ $mode === 'tambah' ? route('admin.layanan.simpan') : '' }}"
-                  method="POST"
-                  novalidate>
-                @csrf
-                @if ($mode === 'ubah')
-                    @method('PUT')
-                @endif
-                <input type="hidden" name="id_layanan" value="">
-
-                <div class="ad-dlg-kepala">
-                    <h2 id="judul-layanan-{{ $mode }}">{{ $judulModal }}</h2>
-                    <button type="button" class="ad-ikon" data-tutup-dlg aria-label="Tutup">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-
-                <div class="ad-dlg-isi">
-                    {{-- Kategori (2 kotak sesuai Wireframe 1) --}}
-                    <fieldset class="ad-field">
-                        <legend>Kategori</legend>
-                        <div class="ad-pilihan-dua">
-                            <label class="ad-pilih">
-                                <input type="radio" name="kategori" value="Desain Grafis" checked>
-                                <span class="ad-kotak">
-                                    <i class="fa-solid fa-palette"></i>
-                                    <span>Desain Grafis</span>
-                                </span>
-                            </label>
-                            <label class="ad-pilih">
-                                <input type="radio" name="kategori" value="3D Modelling">
-                                <span class="ad-kotak">
-                                    <i class="fa-solid fa-cube"></i>
-                                    <span>3D Modelling</span>
-                                </span>
-                            </label>
-                        </div>
-                    </fieldset>
-
-                    {{-- Nama Layanan --}}
-                    <div class="ad-field">
-                        <label for="nama-layanan-{{ $mode }}">Nama Layanan</label>
-                        <input type="text" id="nama-layanan-{{ $mode }}" name="nama"
-                               placeholder="Contoh: Desain Poster Acara / 3D Interior Ruangan" required>
-                    </div>
-
-                    {{-- Deskripsi --}}
-                    <div class="ad-field">
-                        <label for="deskripsi-layanan-{{ $mode }}">Deskripsi</label>
-                        <textarea id="deskripsi-layanan-{{ $mode }}" name="deskripsi"
-                                  placeholder="Jelaskan rincian cakupan layanan, format file, dan kuota revisi..." required></textarea>
-                    </div>
-
-                    {{-- Harga & Estimasi (2 Kolom sesuai Wireframe 1) --}}
-                    <div class="ad-dua">
-                        <div class="ad-field">
-                            <label for="harga-layanan-{{ $mode }}">Harga (Rp)</label>
-                            <input type="number" id="harga-layanan-{{ $mode }}" name="harga" min="1000" step="5000"
-                                   placeholder="175000" required>
-                        </div>
-                        <div class="ad-field">
-                            <label for="estimasi-layanan-{{ $mode }}">Estimasi (Hari)</label>
-                            <input type="number" id="estimasi-layanan-{{ $mode }}" name="estimasi" min="1" max="60"
-                                   placeholder="3" required>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="ad-dlg-kaki">
-                    <button type="button" class="ad-btn garis" data-tutup-dlg>Batal</button>
-                    <button type="submit" class="ad-btn utama">Simpan</button>
-                </div>
-            </form>
-        </dialog>
-    @endforeach
 
 </div>
 @endsection

@@ -6,17 +6,7 @@
     // Data Pesanan Masuk & Penugasan Desainer (S2-1-a, S2-1-d, S2-4-a, S2-4-c)
     $daftarDesainerTersedia = $daftarDesainerTersedia ?? [];
     $daftarPesananAdmin = $daftarPesananAdmin ?? [];
-
-    $formatRupiah = fn ($angka) => 'Rp ' . number_format($angka, 0, ',', '.');
-
-    $kelasStatus = fn ($st) => match ($st) {
-        'Antrean/Baru' => 'menunggu',
-        'Dikerjakan'   => 'dikerjakan',
-        'Revisi'       => 'revisi',
-        'Selesai'      => 'selesai',
-        'Batal'        => 'nonaktif',
-        default        => 'menunggu',
-    };
+    $filterAktif = request()->filled('cari') || request()->filled('kategori') || request()->filled('status') || request()->filled('dari') || request()->filled('sampai');
 @endphp
 
 @section('konten')
@@ -78,22 +68,43 @@
         </button>
     </div>
 
-    {{-- ===== Kartu Tabel Kelola Pesanan sesuai Wireframe 5 ===== --}}
+    {{-- ===== Kartu Tabel Kelola Pesanan sesuai Wireframe 5 (Filter Server-Side GET) ===== --}}
     <section class="ad-kartu" aria-label="Daftar Pesanan Klien">
-        <div class="ad-toolbar">
+        <form method="GET" action="{{ route('admin.pesanan') }}" class="ad-toolbar">
             <div class="ad-cari">
                 <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="search" id="cariPesananAdmin" placeholder="Cari No. Pesanan, Klien, Nama Proyek, atau Desainer..." autocomplete="off">
+                <input type="search" id="cariPesananAdmin" name="cari" value="{{ request('cari') }}" placeholder="Cari No. Pesanan, Klien, Nama Proyek, atau Desainer..." autocomplete="off">
             </div>
 
-            <select class="ad-saring" id="filterKategoriPesanan" aria-label="Filter Kategori">
+            <select class="ad-saring" id="filterKategoriPesanan" name="kategori" aria-label="Filter Kategori">
                 <option value="">Kategori (Semua)</option>
-                <option value="Desain Grafis">Desain Grafis</option>
-                <option value="3D Modelling">3D Modelling</option>
+                <option value="Desain Grafis" @selected(request('kategori') === 'Desain Grafis')>Desain Grafis</option>
+                <option value="3D Modelling" @selected(request('kategori') === '3D Modelling')>3D Modelling</option>
             </select>
 
+            <select class="ad-saring" name="status" aria-label="Filter Status">
+                <option value="">Status (Semua)</option>
+                <option value="Antrean/Baru" @selected(request('status') === 'Antrean/Baru')>Antrean/Baru</option>
+                <option value="Dikerjakan" @selected(request('status') === 'Dikerjakan')>Dikerjakan</option>
+                <option value="Revisi" @selected(request('status') === 'Revisi')>Revisi</option>
+                <option value="Selesai" @selected(request('status') === 'Selesai')>Selesai</option>
+                <option value="Batal" @selected(request('status') === 'Batal')>Batal</option>
+                <option value="Melewati Deadline" @selected(request('status') === 'Melewati Deadline')>Melewati Deadline</option>
+            </select>
+
+            <input type="date" name="dari" value="{{ request('dari') }}" class="ad-saring" aria-label="Tanggal Awal" title="Dari Tanggal">
+            <input type="date" name="sampai" value="{{ request('sampai') }}" class="ad-saring" aria-label="Tanggal Akhir" title="Sampai Tanggal">
+
+            <button type="submit" class="ad-btn gelap">
+                <i class="fa-solid fa-filter"></i>
+                <span>Filter</span>
+            </button>
+            @if ($filterAktif)
+                <a href="{{ route('admin.pesanan') }}" class="ad-btn garis">Reset Filter</a>
+            @endif
+
             <span class="ad-hitung">Total Pesanan: <strong id="totalPesananAdmin">{{ count($daftarPesananAdmin) }}</strong></span>
-        </div>
+        </form>
 
         <div class="ad-tabel-wrap">
             <table class="ad-tabel" id="tabelPesananAdmin">
@@ -118,7 +129,7 @@
                             data-layanan="{{ $p['layanan'] }}"
                             data-kategori="{{ $p['kategori'] }}"
                             data-proyek="{{ $p['nama_proyek'] }}"
-                            data-harga="{{ $formatRupiah($p['harga']) }}"
+                            data-harga="{{ formatRupiah($p['harga']) }}"
                             data-bayar="{{ $p['status_bayar_info'] ?? $p['status_bayar'] }}"
                             data-bayar-raw="{{ $p['status_bayar'] }}"
                             data-deadline="{{ $p['deadline'] }}"
@@ -143,7 +154,7 @@
                                 <small>{{ $p['nama_proyek'] }}</small>
                             </td>
                             <td class="angka" data-label="Harga">
-                                <strong>{{ $formatRupiah($p['harga']) }}</strong>
+                                <strong>{{ formatRupiah($p['harga']) }}</strong>
                             </td>
                             <td class="angka" data-label="Deadline">
                                 <div>{{ $p['deadline'] }}</div>
@@ -152,7 +163,7 @@
                                 @endif
                             </td>
                             <td data-label="Pengerjaan">
-                                <span class="ad-st {{ $kelasStatus($p['status']) }}" data-sel-status>{{ $p['status'] }}</span>
+                                <span class="ad-st {{ kelasBadgeStatus($p['status']) }}" data-sel-status>{{ $p['status'] }}</span>
                             </td>
                             <td data-label="Desainer" data-sel-desainer>
                                 @if (!empty($p['desainer']))
@@ -170,10 +181,13 @@
             </table>
         </div>
 
-        <div class="ad-kosong" id="kosongPesananAdmin" hidden>
+        <div class="ad-kosong" id="kosongPesananAdmin" @if(count($daftarPesananAdmin) > 0) hidden @endif>
             <i class="fa-solid fa-box-open"></i>
             <strong>Pesanan tidak ditemukan</strong>
-            <p>Ubah filter kartu status, kategori layanan, atau kata kunci pencarian.</p>
+            <p>Ubah filter status, kategori layanan, rentang tanggal, atau kata kunci pencarian.</p>
+            @if ($filterAktif)
+                <a href="{{ route('admin.pesanan') }}" class="ad-btn garis">Reset Filter</a>
+            @endif
         </div>
     </section>
 

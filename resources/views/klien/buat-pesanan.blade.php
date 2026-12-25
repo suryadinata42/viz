@@ -45,6 +45,7 @@
       data-api-snap-url="{{ url('/api/v1/pembayaran/snap') }}"
       data-api-status-base="{{ url('/api/v1/pembayaran') }}"
       data-pembayaran-selesai-url="{{ route('pesanan.pembayaran.selesai') }}"
+      data-pembayaran-gagal-url="{{ route('pesanan.pembayaran.gagal') }}"
       data-pending-no-pesanan="{{ session('midtrans_pending.no_pesanan', '') }}"
       data-klien-id="{{ Auth::id() ?? '' }}"
       data-midtrans-enabled="{{ filter_var(config('services.midtrans.enabled', true), FILTER_VALIDATE_BOOLEAN) ? '1' : '0' }}">

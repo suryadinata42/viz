@@ -18,6 +18,7 @@
     const apiSnapUrl = (root.dataset.apiSnapUrl || '/api/v1/pembayaran/snap').trim();
     const apiStatusBase = (root.dataset.apiStatusBase || '/api/v1/pembayaran').replace(/\/+$/, '');
     const pembayaranSelesaiUrl = (root.dataset.pembayaranSelesaiUrl || '/pesanan/pembayaran-selesai').trim();
+    const pembayaranGagalUrl = (root.dataset.pembayaranGagalUrl || '/pesanan/pembayaran-gagal').trim();
     const pendingNoPesanan = (root.dataset.pendingNoPesanan || '').trim();
     const klienIdLogin = (root.dataset.klienId || '').trim();
     const midtransEnabled = root.dataset.midtransEnabled !== '0';
@@ -519,7 +520,12 @@
                 tampilkanSwalStatusMidtrans('warning', judul, teks);
             },
             onError: function (result) {
-                const judul = 'Pembayaran Belum Berhasil (' + noPesananAktif + ')';
+                const orderId = (result && result.order_id) ? String(result.order_id).trim() : noPesananAktif;
+                if (orderId) {
+                    window.location.href = `${pembayaranGagalUrl}?order_id=${encodeURIComponent(orderId)}`;
+                    return;
+                }
+                const judul = 'Pembayaran Belum Berhasil';
                 const teks = result?.status_message || 'Terjadi kendala saat memproses pembayaran di Midtrans.';
                 tampilkanPanelStatus(judul, teks);
                 pulihkanTombolBayar();

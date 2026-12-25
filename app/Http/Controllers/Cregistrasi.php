@@ -298,6 +298,14 @@ class Cregistrasi extends Controller
                 Auth::loginUsingId((int) $user->id, $request->boolean('ingat'));
                 $request->session()->regenerate();
 
+                if ($levelUser === 'pemilik') {
+                    return redirect()->route('pemilik.dashboard')->with('status', [
+                        'judul' => 'Selamat Datang, ' . $user->name,
+                        'pesan' => 'Anda masuk ke Panel Pemilik Viz3D.',
+                        'icon'  => 'success',
+                    ]);
+                }
+
                 if ($levelUser === 'admin') {
                     return redirect()->route('admin.layanan')->with('status', [
                         'judul' => 'Selamat Datang, ' . $user->name,

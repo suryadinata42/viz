@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
@@ -95,11 +95,21 @@ class UserSeeder extends Seeder
             ],
         ];
 
+        $sekarang = now();
         foreach ($daftarUser as $data) {
-            User::updateOrCreate(
-                ['email' => $data['email']],
-                $data
-            );
+            $email = $data['email'];
+            $sudahAda = DB::table('users')->where('email', $email)->exists();
+
+            if ($sudahAda) {
+                DB::table('users')
+                    ->where('email', $email)
+                    ->update(array_merge($data, ['updated_at' => $sekarang]));
+            } else {
+                DB::table('users')->insert(array_merge($data, [
+                    'created_at' => $sekarang,
+                    'updated_at' => $sekarang,
+                ]));
+            }
         }
     }
 }

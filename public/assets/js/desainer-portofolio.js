@@ -19,8 +19,6 @@
     const inputCari = document.getElementById('inputCari');
     const filterKategori = document.getElementById('filterKategori');
 
-    const modalTambah = document.getElementById('modal-tambah');
-    const modalUbah = document.getElementById('modal-ubah');
     const modalStatus = document.getElementById('modal-ketersediaan');
     const formTambah = document.getElementById('form-tambah');
     const formUbah = document.getElementById('form-ubah');
@@ -54,7 +52,7 @@
     }
 
     function semuaKartu() {
-        return [...galeri.querySelectorAll('.ad-karya')];
+        return galeri ? [...galeri.querySelectorAll('.ad-karya')] : [];
     }
 
     /* ---------------- Modal (<dialog class="ad-dlg">) ---------------- */
@@ -208,7 +206,7 @@
         bersihkanGalat(form);
     }
 
-    [formTambah, formUbah].forEach(siapkanUnggah);
+    [formTambah, formUbah].filter(Boolean).forEach(siapkanUnggah);
 
     /* ---------------- Validasi Form Karya ---------------- */
     function validasiKarya(form, gambarWajib) {
@@ -247,6 +245,7 @@
 
     /* ---------------- Pencarian, Filter Kategori & Total Karya ---------------- */
     function terapkanFilter() {
+        if (!galeri || !inputCari || !filterKategori) return;
         const kata = inputCari.value.trim().toLowerCase();
         const kat = filterKategori.value;
         let tampil = 0;
@@ -261,64 +260,41 @@
             if (cocok) tampil++;
         });
 
-        totalEl.textContent = tampil;
-        kosong.hidden = tampil > 0;
+        if (totalEl) totalEl.textContent = tampil;
+        if (kosong) kosong.hidden = tampil > 0;
     }
 
-    inputCari.addEventListener('input', terapkanFilter);
-    filterKategori.addEventListener('change', terapkanFilter);
+    if (inputCari) inputCari.addEventListener('input', terapkanFilter);
+    if (filterKategori) filterKategori.addEventListener('change', terapkanFilter);
 
-    /* ---------------- S3-7-a: Menambah Karya Portofolio ---------------- */
-    document.getElementById('tombolTambahKarya').addEventListener('click', () => {
-        resetForm(formTambah);
-        bukaModal(modalTambah);
-    });
-
-    formTambah.addEventListener('submit', (e) => {
-        if (!validasiKarya(formTambah, true)) {
-            e.preventDefault();
-        }
-    });
-
-    /* ---------------- S3-7-b: Mengubah dan Menghapus Karya Portofolio ---------------- */
-    galeri.addEventListener('click', (e) => {
-        const tombol = e.target.closest('[data-aksi]');
-        if (!tombol) return;
-        const kartu = tombol.closest('.ad-karya');
-        if (!kartu) return;
-
-        if (tombol.dataset.aksi === 'ubah') bukaModalUbah(kartu);
-        if (tombol.dataset.aksi === 'hapus') konfirmasiHapusKarya(kartu);
-    });
-
-    function bukaModalUbah(kartu) {
-        resetForm(formUbah);
-        const d = kartu.dataset;
-
-        formUbah.action = d.urlUpdate;
-        formUbah.elements.id_karya.value = d.id;
-        formUbah.querySelectorAll('input[name="kategori"]').forEach((r) => {
-            r.checked = r.value === d.kategori;
+    /* ---------------- S3-7-a: Validasi Form Tambah Karya ---------------- */
+    if (formTambah) {
+        formTambah.addEventListener('submit', (e) => {
+            if (!validasiKarya(formTambah, true)) {
+                e.preventDefault();
+            }
         });
-        formUbah.elements.nama.value = d.nama;
-        formUbah.elements.deskripsi.value = d.deskripsi;
-
-        const wadahMediaSaatIni = document.getElementById('mediaGambarSaatIni');
-        if (d.tipe === '3d') {
-            wadahMediaSaatIni.innerHTML = `<model-viewer src="${d.gambar}" camera-controls auto-rotate></model-viewer>`;
-        } else {
-            wadahMediaSaatIni.innerHTML = `<img src="${d.gambar}" alt="Gambar Saat Ini" id="gambarSaatIni">`;
-        }
-        document.getElementById('namaGambarSaatIni').textContent = d.file || 'Berkas karya saat ini';
-
-        bukaModal(modalUbah);
     }
 
-    formUbah.addEventListener('submit', (e) => {
-        if (!validasiKarya(formUbah, false)) {
-            e.preventDefault();
-        }
-    });
+    /* ---------------- S3-7-b: Validasi Form Ubah & Hapus Karya ---------------- */
+    if (formUbah) {
+        formUbah.addEventListener('submit', (e) => {
+            if (!validasiKarya(formUbah, false)) {
+                e.preventDefault();
+            }
+        });
+    }
+
+    if (galeri) {
+        galeri.addEventListener('click', (e) => {
+            const tombol = e.target.closest('[data-aksi]');
+            if (!tombol) return;
+            const kartu = tombol.closest('.ad-karya');
+            if (!kartu) return;
+
+            if (tombol.dataset.aksi === 'hapus') konfirmasiHapusKarya(kartu);
+        });
+    }
 
     function konfirmasiHapusKarya(kartu) {
         Swal.fire({
@@ -348,51 +324,54 @@
     /* ---------------- S3-8-a: Mengatur Spesialisasi dan Status Ketersediaan ---------------- */
     const profilStatus = document.getElementById('profilStatus');
     const profilSpesialisasi = document.getElementById('profilSpesialisasi');
+    const tombolUbahStatus = document.getElementById('tombolUbahStatus');
 
-    document.getElementById('tombolUbahStatus').addEventListener('click', () => {
-        bersihkanGalat(formStatus);
-        const statusKini = profilStatus.dataset.status;
-        const spesKini = JSON.parse(profilSpesialisasi.dataset.spesialisasi || '[]');
+    if (tombolUbahStatus && formStatus && modalStatus && profilStatus && profilSpesialisasi) {
+        tombolUbahStatus.addEventListener('click', () => {
+            bersihkanGalat(formStatus);
+            const statusKini = profilStatus.dataset.status;
+            const spesKini = JSON.parse(profilSpesialisasi.dataset.spesialisasi || '[]');
 
-        formStatus.querySelectorAll('input[name="status"]').forEach((r) => {
-            r.checked = r.value === statusKini;
+            formStatus.querySelectorAll('input[name="status"]').forEach((r) => {
+                r.checked = r.value === statusKini;
+            });
+            formStatus.querySelectorAll('input[name="spesialisasi[]"]').forEach((c) => {
+                c.checked = spesKini.includes(c.value);
+            });
+
+            bukaModal(modalStatus);
         });
-        formStatus.querySelectorAll('input[name="spesialisasi[]"]').forEach((c) => {
-            c.checked = spesKini.includes(c.value);
+
+        formStatus.addEventListener('change', (e) => {
+            const fs = e.target.closest('.ad-field');
+            if (fs) {
+                fs.classList.remove('galat');
+                const p = fs.querySelector('.ad-galat');
+                if (p) p.textContent = '';
+            }
         });
 
-        bukaModal(modalStatus);
-    });
+        formStatus.addEventListener('submit', (e) => {
+            bersihkanGalat(formStatus);
 
-    formStatus.addEventListener('change', (e) => {
-        const fs = e.target.closest('.ad-field');
-        if (fs) {
-            fs.classList.remove('galat');
-            const p = fs.querySelector('.ad-galat');
-            if (p) p.textContent = '';
-        }
-    });
+            const statusTerpilih = formStatus.querySelector('input[name="status"]:checked');
+            const spesTerpilih = [...formStatus.querySelectorAll('input[name="spesialisasi[]"]:checked')].map((c) => c.value);
 
-    formStatus.addEventListener('submit', (e) => {
-        bersihkanGalat(formStatus);
-
-        const statusTerpilih = formStatus.querySelector('input[name="status"]:checked');
-        const spesTerpilih = [...formStatus.querySelectorAll('input[name="spesialisasi[]"]:checked')].map((c) => c.value);
-
-        const kurang = [];
-        if (!statusTerpilih) {
-            setGalat(formStatus, 'status', 'Pilih status ketersediaan.');
-            kurang.push('Status Ketersediaan');
-        }
-        if (!spesTerpilih.length) {
-            setGalat(formStatus, 'spesialisasi', 'Pilih minimal satu bidang spesialisasi.');
-            kurang.push('Spesialisasi');
-        }
-        if (kurang.length) {
-            e.preventDefault();
-            notifPeringatan('Pengaturan Belum Lengkap', 'Mohon pilih: <b>' + kurang.join(', ') + '</b>.');
-        }
-    });
+            const kurang = [];
+            if (!statusTerpilih) {
+                setGalat(formStatus, 'status', 'Pilih status ketersediaan.');
+                kurang.push('Status Ketersediaan');
+            }
+            if (!spesTerpilih.length) {
+                setGalat(formStatus, 'spesialisasi', 'Pilih minimal satu bidang spesialisasi.');
+                kurang.push('Spesialisasi');
+            }
+            if (kurang.length) {
+                e.preventDefault();
+                notifPeringatan('Pengaturan Belum Lengkap', 'Mohon pilih: <b>' + kurang.join(', ') + '</b>.');
+            }
+        });
+    }
 
     terapkanFilter();
 })();

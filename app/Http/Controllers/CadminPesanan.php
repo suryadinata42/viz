@@ -16,13 +16,33 @@ class CadminPesanan extends Controller
 {
     public function index(Request $request)
     {
+        $validated = $request->validate([
+            'cari'     => 'nullable|string|max:120',
+            'kategori' => 'nullable|string|max:60',
+            'status'   => 'nullable|string|max:40',
+            'dari'     => 'nullable|date',
+            'sampai'   => 'nullable|date',
+        ]);
+
+        $dari   = $validated['dari'] ?? null;
+        $sampai = $validated['sampai'] ?? null;
+        if ($dari && $sampai && $dari > $sampai) {
+            return redirect()->route('admin.pesanan')->with('status', [
+                'judul' => 'Rentang Tanggal Tidak Valid',
+                'pesan' => 'Tanggal awal tidak boleh melebihi tanggal akhir.',
+                'icon'  => 'warning',
+            ]);
+        }
+
         $judul = 'Kelola Pesanan';
         $mpesanan = new MadminPesanan();
 
         $daftarPesananAdmin = $mpesanan->ambilSemua(
-            $request->query('cari'),
-            $request->query('kategori'),
-            $request->query('status')
+            $validated['cari'] ?? null,
+            $validated['kategori'] ?? null,
+            $validated['status'] ?? null,
+            $dari,
+            $sampai
         );
         $daftarDesainerTersedia = $mpesanan->ambilDesainerTersedia();
 

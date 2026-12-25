@@ -57,27 +57,11 @@ class MklienKomplain
     }
 
     /**
-     * Hasilkan nomor tiket komplain otomatis berurutan: KMP-YYMM0001.
+     * Hasilkan nomor tiket komplain otomatis berurutan: KMP-YYMM0001 (terpusat via Viz3dHelper).
      */
     public function buatNoTiket(): string
     {
-        $prefix = 'KMP-' . date('ym');
-
-        if (!$this->tabelTersedia('komplain')) {
-            return $prefix . '0001';
-        }
-
-        $terakhir = DB::table('komplain')
-            ->where('no_tiket', 'like', $prefix . '%')
-            ->orderBy('no_tiket', 'desc')
-            ->first();
-
-        if (!$terakhir || empty($terakhir->no_tiket)) {
-            return $prefix . '0001';
-        }
-
-        $urutan = (int) substr($terakhir->no_tiket, strlen($prefix));
-        return $prefix . str_pad((string) ($urutan + 1), 4, '0', STR_PAD_LEFT);
+        return buatKodeOtomatis('komplain', 'no_tiket', 'KMP-', true, 4);
     }
 
     /**

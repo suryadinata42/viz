@@ -40,10 +40,10 @@
                 <i class="fa-solid fa-house"></i>
                 <span>Halaman Utama</span>
             </a>
-            <button type="button" class="ad-btn utama" id="tombolTambahKarya">
+            <a href="{{ route('desainer.portofolio.tambah') }}" class="ad-btn utama" id="tombolTambahKarya">
                 <i class="fa-solid fa-plus"></i>
                 <span>Tambah Karya</span>
-            </button>
+            </a>
         </div>
     </div>
 
@@ -145,10 +145,10 @@
                     </div>
 
                     <div class="ad-karya-aksi">
-                        <button type="button" class="ad-btn garis kecil" data-aksi="ubah">
+                        <a href="{{ route('desainer.portofolio.edit', $d->id) }}" class="ad-btn garis kecil">
                             <i class="fa-regular fa-pen-to-square"></i>
                             <span>Ubah</span>
-                        </button>
+                        </a>
                         <button type="button" class="ad-btn garis kecil" data-aksi="hapus">
                             <i class="fa-regular fa-trash-can"></i>
                             <span>Hapus</span>
@@ -173,114 +173,7 @@
         </div>
     </section>
 
-    {{-- ===== Modal 1: Tambah Karya (S3-7-a) & Modal 2: Ubah Karya (S3-7-b) ===== --}}
-    @foreach (['tambah' => 'Tambah Karya', 'ubah' => 'Ubah Karya'] as $mode => $judulModal)
-        <dialog class="ad-dlg" id="modal-{{ $mode }}" aria-labelledby="judul-modal-{{ $mode }}">
-            <form id="form-{{ $mode }}"
-                  action="{{ $mode === 'tambah' ? route('desainer.portofolio.simpan') : '' }}"
-                  method="POST"
-                  enctype="multipart/form-data"
-                  novalidate>
-                @csrf
-                @if ($mode === 'ubah')
-                    @method('PUT')
-                @endif
-                <input type="hidden" name="id_karya" value="">
-
-                <div class="ad-dlg-kepala">
-                    <h2 id="judul-modal-{{ $mode }}">{{ $judulModal }}</h2>
-                    <button type="button" class="ad-ikon" data-tutup aria-label="Tutup">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-
-                <div class="ad-dlg-isi">
-                    {{-- Kategori (2 kotak pilihan sesuai Wireframe 2) --}}
-                    <fieldset class="ad-field" data-field="kategori">
-                        <legend>Kategori</legend>
-                        <div class="ad-pilihan-dua">
-                            <label class="ad-pilih">
-                                <input type="radio" name="kategori" value="Desain Grafis" checked>
-                                <span class="ad-kotak">
-                                    <i class="fa-solid fa-palette"></i>
-                                    <span>Desain Grafis</span>
-                                </span>
-                            </label>
-                            <label class="ad-pilih">
-                                <input type="radio" name="kategori" value="3D Modelling">
-                                <span class="ad-kotak">
-                                    <i class="fa-solid fa-cube"></i>
-                                    <span>3D Modelling</span>
-                                </span>
-                            </label>
-                        </div>
-                        <p class="ad-galat" data-galat="kategori">@error('kategori'){{ $message }}@enderror</p>
-                    </fieldset>
-
-                    {{-- Nama Karya --}}
-                    <div class="ad-field">
-                        <label for="nama-{{ $mode }}">Nama Karya</label>
-                        <input type="text" id="nama-{{ $mode }}" name="nama" maxlength="90"
-                               value="{{ $mode === 'tambah' ? old('nama') : '' }}"
-                               placeholder="Contoh: Poster Festival Musik / Render Interior Dapur">
-                        <p class="ad-galat" data-galat="nama">@error('nama'){{ $message }}@enderror</p>
-                    </div>
-
-                    {{-- Deskripsi --}}
-                    <div class="ad-field">
-                        <label for="deskripsi-{{ $mode }}">Deskripsi</label>
-                        <textarea id="deskripsi-{{ $mode }}" name="deskripsi" maxlength="350"
-                                  placeholder="Jelaskan konsep, teknik, atau detail karya portofolio ini...">{{ $mode === 'tambah' ? old('deskripsi') : '' }}</textarea>
-                        <p class="ad-galat" data-galat="deskripsi">@error('deskripsi'){{ $message }}@enderror</p>
-                    </div>
-
-                    {{-- Gambar Atau Hasil render --}}
-                    <div class="ad-field">
-                        <span class="ad-lbl">Gambar Atau Hasil render</span>
-                        <label class="ad-unggah" data-zona-unggah>
-                            <i class="fa-solid fa-cloud-arrow-up"></i>
-                            <span>Klik atau seret gambar / file 3D (.glb) ke sini</span>
-                            <small>Mendukung PNG, JPG, WEBP, SVG, atau model 3D (.GLB)</small>
-                            <input type="file" name="gambar" accept="image/*,.glb,model/gltf-binary" class="ad-sr">
-                        </label>
-                        <p class="ad-galat" data-galat="gambar">@error('gambar'){{ $message }}@enderror</p>
-
-                        {{-- Pratinjau file baru yang dipilih --}}
-                        <div class="ad-pratinjau" data-pratinjau-baru hidden>
-                            <div data-media-baru></div>
-                            <div class="ket">
-                                <strong data-nama-baru>-</strong>
-                                <small data-ukuran-baru>File baru siap disimpan</small>
-                            </div>
-                            <button type="button" class="ad-ikon" data-hapus-file title="Batalkan file baru">
-                                <i class="fa-solid fa-xmark"></i>
-                            </button>
-                        </div>
-
-                        {{-- Pratinjau Gambar Saat Ini khusus Modal Ubah Karya (sesuai Wireframe 2) --}}
-                        @if ($mode === 'ubah')
-                            <div class="ad-pratinjau" id="kotakGambarSaatIni">
-                                <div id="mediaGambarSaatIni">
-                                    <img src="" alt="Gambar Saat Ini" id="gambarSaatIni">
-                                </div>
-                                <div class="ket">
-                                    <strong>Gambar Saat Ini</strong>
-                                    <small id="namaGambarSaatIni">-</small>
-                                </div>
-                            </div>
-                        @endif
-                    </div>
-                </div>
-
-                <div class="ad-dlg-kaki">
-                    <button type="button" class="ad-btn garis" data-tutup>Batal</button>
-                    <button type="submit" class="ad-btn utama">Simpan</button>
-                </div>
-            </form>
-        </dialog>
-    @endforeach
-
-    {{-- ===== Modal 3: Atur Ketersediaan (S3-8-a) ===== --}}
+    {{-- ===== Modal: Atur Ketersediaan & Spesialisasi (S3-8-a) ===== --}}
     <dialog class="ad-dlg kecil" id="modal-ketersediaan" aria-labelledby="judul-modal-ketersediaan">
         <form id="form-ketersediaan"
               action="{{ route('desainer.portofolio.ketersediaan') }}"

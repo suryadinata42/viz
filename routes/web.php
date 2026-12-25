@@ -17,6 +17,7 @@ use App\Http\Controllers\CklienHasil;
 use App\Http\Controllers\CklienHasilFinal;
 use App\Http\Controllers\CklienKomplain;
 use App\Http\Controllers\CklienLacak;
+use App\Http\Controllers\CpemilikLaporan;
 use App\Http\Controllers\Cpesanan;
 use App\Http\Controllers\Cregistrasi;
 use Illuminate\Support\Facades\Route;
@@ -45,7 +46,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     // S2-2-a & S2-2-b: Kelola Katalog Layanan
     Route::get('/admin/layanan', [CadminLayanan::class, 'index'])->name('admin.layanan');
+    Route::get('/admin/layanan/tambah', [CadminLayanan::class, 'create'])->name('admin.layanan.tambah');
     Route::post('/admin/layanan/simpan', [CadminLayanan::class, 'store'])->name('admin.layanan.simpan');
+    Route::get('/admin/layanan/{id}/edit', [CadminLayanan::class, 'edit'])->name('admin.layanan.edit');
     Route::put('/admin/layanan/{id}/update', [CadminLayanan::class, 'update'])->name('admin.layanan.update');
     Route::delete('/admin/layanan/{id}/hapus', [CadminLayanan::class, 'destroy'])->name('admin.layanan.hapus');
 
@@ -56,7 +59,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // S2-3-a & S2-3-b: Kelola Chatbot
     Route::get('/admin/chatbot', [CadminBot::class, 'index'])->name('admin.chatbot');
     Route::put('/admin/chatbot/toggle', [CadminBot::class, 'toggleStatus'])->name('admin.chatbot.toggle');
+    Route::get('/admin/chatbot/tambah', [CadminBot::class, 'create'])->name('admin.chatbot.tambah');
     Route::post('/admin/chatbot/simpan', [CadminBot::class, 'store'])->name('admin.chatbot.simpan');
+    Route::get('/admin/chatbot/{id}/edit', [CadminBot::class, 'edit'])->name('admin.chatbot.edit');
     Route::put('/admin/chatbot/{id}/update', [CadminBot::class, 'update'])->name('admin.chatbot.update');
     Route::delete('/admin/chatbot/{id}/hapus', [CadminBot::class, 'destroy'])->name('admin.chatbot.hapus');
 
@@ -86,13 +91,16 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::put('/admin/komplain/{id}/reassign', [CadminKomplain::class, 'reassignDesainer'])->name('admin.komplain.reassign');
 });
 
+// ===== Redirect Return URLs Midtrans Snap (Tanpa Middleware Auth agar tidak terblokir sesi balik) =====
+Route::get('/pesanan/pembayaran-selesai', [Cpesanan::class, 'pembayaranSelesai'])->name('pesanan.pembayaran.selesai');
+Route::get('/pesanan/pembayaran-gagal', [Cpesanan::class, 'pembayaranGagal'])->name('pesanan.pembayaran.gagal');
+
 // ===== Fitur Pesanan Klien (Wajib Login & Role: klien) =====
 Route::middleware(['auth', 'role:klien'])->group(function () {
     // Modul #4: Memesan & Membayar Layanan (S4-2-b, S4-8-a, S4-2-d)
     Route::get('/pesanan/buat', [Cpesanan::class, 'create'])->name('klien.pesanan.buat');
     Route::post('/pesanan/buat', [Cpesanan::class, 'store'])->name('pesanan.store');
     Route::post('/pesanan/cek-pembayaran', [Cpesanan::class, 'cekStatusPembayaran'])->name('pesanan.cek-pembayaran');
-    Route::get('/pesanan/pembayaran-selesai', [Cpesanan::class, 'pembayaranSelesai'])->name('pesanan.pembayaran.selesai');
 
     // Modul #7: Meninjau Hasil & Mengajukan Revisi (S4-3-d, S4-7-a, S4-9-a)
     Route::get('/pesanan/tinjau-hasil/{id?}', [CklienHasil::class, 'index'])->name('klien.pesanan.tinjau');
@@ -122,7 +130,9 @@ Route::middleware(['auth', 'role:klien'])->group(function () {
 Route::middleware(['auth', 'role:desainer'])->group(function () {
     // Modul #2: Mengelola Portofolio Desainer (S3-7-a, S3-7-b, S3-8-a)
     Route::get('/desainer/portofolio', [CdesainerPorto::class, 'index'])->name('desainer.portofolio');
+    Route::get('/desainer/portofolio/tambah', [CdesainerPorto::class, 'create'])->name('desainer.portofolio.tambah');
     Route::post('/desainer/portofolio/simpan', [CdesainerPorto::class, 'store'])->name('desainer.portofolio.simpan');
+    Route::get('/desainer/portofolio/{id}/edit', [CdesainerPorto::class, 'edit'])->name('desainer.portofolio.edit');
     Route::put('/desainer/portofolio/{id}/update', [CdesainerPorto::class, 'update'])->name('desainer.portofolio.update');
     Route::delete('/desainer/portofolio/{id}/hapus', [CdesainerPorto::class, 'destroy'])->name('desainer.portofolio.hapus');
     Route::put('/desainer/portofolio/ketersediaan', [CdesainerPorto::class, 'updateKetersediaan'])->name('desainer.portofolio.ketersediaan');
@@ -144,4 +154,20 @@ Route::middleware(['auth', 'role:desainer'])->group(function () {
     Route::get('/desainer/hasil-final/{id}/detail', [CdesainerHasilFinal::class, 'detail'])->name('desainer.hasil-final.detail');
     Route::post('/desainer/hasil-final/{id}/unggah', [CdesainerHasilFinal::class, 'unggah'])->name('desainer.hasil-final.unggah');
     Route::get('/desainer/hasil-final/{id}/unduh/{index?}', [CdesainerHasilFinal::class, 'download'])->name('desainer.hasil-final.unduh');
+});
+
+// ===== Panel Pemilik (Wajib Login & Role: pemilik — Mutlak Read-Only) =====
+Route::middleware(['auth', 'role:pemilik'])->prefix('pemilik')->name('pemilik.')->group(function () {
+    Route::redirect('/', '/pemilik/dashboard');
+
+    // Modul #14: Melihat Laporan Bisnis (S1-1, S1-2, S1-3, S1-4)
+    Route::get('/dashboard', [CpemilikLaporan::class, 'dashboard'])->name('dashboard');
+    Route::get('/pemesanan', [CpemilikLaporan::class, 'pemesanan'])->name('pemesanan');
+    Route::get('/pemesanan/pdf', [CpemilikLaporan::class, 'pemesananPdf'])->name('pemesanan.pdf');
+    Route::get('/pemesanan/excel', [CpemilikLaporan::class, 'pemesananExcel'])->name('pemesanan.excel');
+    Route::get('/keuangan', [CpemilikLaporan::class, 'keuangan'])->name('keuangan');
+    Route::get('/keuangan/pdf', [CpemilikLaporan::class, 'keuanganPdf'])->name('keuangan.pdf');
+    Route::get('/keuangan/excel', [CpemilikLaporan::class, 'keuanganExcel'])->name('keuangan.excel');
+    Route::get('/proyek', [CpemilikLaporan::class, 'proyek'])->name('proyek');
+    Route::get('/komplain', [CpemilikLaporan::class, 'komplain'])->name('komplain');
 });

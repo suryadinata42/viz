@@ -196,21 +196,33 @@
                                 </li>
                             @elseif ($levelAktif === 'pemilik')
                                 <li>
-                                    <a class="dropdown-item tautan-modul-lain" href="#dashboard-pemilik" data-fitur="Dashboard Ringkasan Bisnis (Panel Pemilik)">
+                                    <a class="dropdown-item" href="{{ route('pemilik.dashboard') }}">
                                         <i class="fa-solid fa-chart-line"></i>
                                         <span>Dashboard Bisnis</span>
                                     </a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item tautan-modul-lain" href="#laporan-pesanan" data-fitur="Laporan Jumlah Pesanan">
+                                    <a class="dropdown-item" href="{{ route('pemilik.pemesanan') }}">
                                         <i class="fa-solid fa-file-lines"></i>
                                         <span>Laporan Pesanan</span>
                                     </a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item tautan-modul-lain" href="#laporan-keuangan" data-fitur="Laporan Keuangan & Laba Bersih">
+                                    <a class="dropdown-item" href="{{ route('pemilik.keuangan') }}">
                                         <i class="fa-solid fa-wallet"></i>
                                         <span>Laporan Keuangan</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{{ route('pemilik.proyek') }}">
+                                        <i class="fa-solid fa-diagram-project"></i>
+                                        <span>Status Proyek</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{{ route('pemilik.komplain') }}">
+                                        <i class="fa-solid fa-clock-rotate-left"></i>
+                                        <span>Riwayat Komplain</span>
                                     </a>
                                 </li>
                             @else

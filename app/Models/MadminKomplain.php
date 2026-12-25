@@ -104,6 +104,10 @@ class MadminKomplain
         }
 
         try {
+            $statFilter = $status !== null ? trim($status) : '';
+            $katFilter  = $kategori !== null ? trim($kategori) : '';
+            $kataCari   = $cari !== null ? trim($cari) : '';
+
             $query = DB::table('komplain')
                 ->leftJoin('pesanan', 'komplain.id_pesanan', '=', 'pesanan.id')
                 ->leftJoin('katalog_layanan', 'pesanan.id_layanan', '=', 'katalog_layanan.id')
@@ -129,26 +133,22 @@ class MadminKomplain
                     'katalog_layanan.kategori as kategori_layanan',
                     'klien.name as nama_klien',
                     'desainer.name as nama_desainer'
-                );
-
-            if ($status !== null && trim($status) !== '' && strtolower(trim($status)) !== 'semua') {
-                $query->where('komplain.status_komplain', trim($status));
-            }
-
-            if ($kategori !== null && trim($kategori) !== '') {
-                $query->where('komplain.kategori_komplain', trim($kategori));
-            }
-
-            if ($cari !== null && trim($cari) !== '') {
-                $kata = trim($cari);
-                $query->where(function ($q) use ($kata) {
-                    $q->where('komplain.no_tiket', 'like', '%' . $kata . '%')
-                      ->orWhere('pesanan.no_pesanan', 'like', '%' . $kata . '%')
-                      ->orWhere('klien.name', 'like', '%' . $kata . '%')
-                      ->orWhere('desainer.name', 'like', '%' . $kata . '%')
-                      ->orWhere('komplain.deskripsi', 'like', '%' . $kata . '%');
+                )
+                ->when($statFilter !== '' && strtolower($statFilter) !== 'semua', function ($q) use ($statFilter) {
+                    $q->where('komplain.status_komplain', $statFilter);
+                })
+                ->when($katFilter !== '', function ($q) use ($katFilter) {
+                    $q->where('komplain.kategori_komplain', $katFilter);
+                })
+                ->when($kataCari !== '', function ($q) use ($kataCari) {
+                    $q->where(function ($sub) use ($kataCari) {
+                        $sub->where('komplain.no_tiket', 'like', '%' . $kataCari . '%')
+                            ->orWhere('pesanan.no_pesanan', 'like', '%' . $kataCari . '%')
+                            ->orWhere('klien.name', 'like', '%' . $kataCari . '%')
+                            ->orWhere('desainer.name', 'like', '%' . $kataCari . '%')
+                            ->orWhere('komplain.deskripsi', 'like', '%' . $kataCari . '%');
+                    });
                 });
-            }
 
             return $query->orderBy('komplain.created_at', 'desc')
                 ->orderBy('komplain.id', 'desc')

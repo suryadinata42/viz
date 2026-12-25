@@ -43,33 +43,35 @@ class MadminLayanan
         return $query->orderBy('created_at', 'desc')->get();
     }
 
-    public function buatKodeLayanan(): string
+    public function cariById(int $id): ?object
     {
-        $terakhir = DB::table('katalog_layanan')
-            ->orderBy('id_layanan', 'desc')
-            ->first();
-
-        if (!$terakhir || empty($terakhir->id_layanan)) {
-            return 'LYN-0001';
+        if (!$this->tabelTersedia()) {
+            return null;
         }
 
-        $nomorTerakhir = (int) substr($terakhir->id_layanan, 4);
-        return 'LYN-' . str_pad((string) ($nomorTerakhir + 1), 4, '0', STR_PAD_LEFT);
+        return DB::table('katalog_layanan')->where('id', $id)->first();
+    }
+
+    public function buatKodeLayanan(): string
+    {
+        return buatKodeOtomatis('katalog_layanan', 'id_layanan', 'LYN-', false, 4);
     }
 
     public function simpan(array $data): int
     {
-        return (int) DB::table('katalog_layanan')->insertGetId([
-            'id_layanan'    => $this->buatKodeLayanan(),
-            'kategori'      => $data['kategori'],
-            'nama_layanan'  => $data['nama'],
-            'deskripsi'     => $data['deskripsi'],
-            'harga'         => (int) $data['harga'],
-            'estimasi_hari' => (int) $data['estimasi'],
-            'status_aktif'  => 1,
-            'created_at'    => now(),
-            'updated_at'    => now(),
-        ]);
+        return (int) DB::transaction(function () use ($data) {
+            return (int) DB::table('katalog_layanan')->insertGetId([
+                'id_layanan'    => $this->buatKodeLayanan(),
+                'kategori'      => $data['kategori'],
+                'nama_layanan'  => $data['nama'],
+                'deskripsi'     => $data['deskripsi'],
+                'harga'         => (int) $data['harga'],
+                'estimasi_hari' => (int) $data['estimasi'],
+                'status_aktif'  => 1,
+                'created_at'    => now(),
+                'updated_at'    => now(),
+            ]);
+        });
     }
 
     public function ubah(int $id, array $data): int

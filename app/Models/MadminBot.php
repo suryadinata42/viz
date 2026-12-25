@@ -89,6 +89,15 @@ class MadminBot
         return $query->orderBy('updated_at', 'desc')->get();
     }
 
+    public function cariFaqById(int $id): ?object
+    {
+        if (!$this->tabelTersedia('chatbot_faq')) {
+            return null;
+        }
+
+        return DB::table('chatbot_faq')->where('id', $id)->first();
+    }
+
     public function simpanFaq(array $data): int
     {
         return (int) DB::table('chatbot_faq')->insertGetId([

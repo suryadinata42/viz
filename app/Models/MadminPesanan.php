@@ -89,14 +89,24 @@ class MadminPesanan
 
     /**
      * Ambil seluruh pesanan beserta klien, layanan, pembayaran terbaru, desainer, & riwayat status.
+     * Mendukung Filter Data server-side berbasis Query Builder ->when().
      */
-    public function ambilSemua(?string $cari = null, ?string $kategori = null, ?string $status = null): array
-    {
+    public function ambilSemua(
+        ?string $cari = null,
+        ?string $kategori = null,
+        ?string $status = null,
+        ?string $dari = null,
+        ?string $sampai = null
+    ): array {
         if (!$this->tabelTersedia('pesanan')) {
             return [];
         }
 
         try {
+            $kataCari   = $cari !== null ? trim($cari) : '';
+            $katFilter  = $kategori !== null ? trim($kategori) : '';
+            $statFilter = $status !== null ? trim($status) : '';
+
             $query = DB::table('pesanan')
                 ->leftJoin('users as klien', 'pesanan.id_klien', '=', 'klien.id')
                 ->leftJoin('users as desainer', 'pesanan.id_desainer', '=', 'desainer.id')
@@ -110,33 +120,39 @@ class MadminPesanan
                     'katalog_layanan.nama_layanan',
                     'katalog_layanan.kategori as kategori_layanan'
                 )
+                ->when($katFilter !== '', function ($q) use ($katFilter) {
+                    $q->where('katalog_layanan.kategori', $katFilter);
+                })
+                ->when($statFilter !== '' && $statFilter !== 'Semua', function ($q) use ($statFilter) {
+                    if ($statFilter === 'Melewati Deadline') {
+                        $q->whereDate('pesanan.deadline', '<', now()->toDateString())
+                          ->whereNotIn('pesanan.status_pengerjaan', ['Selesai', 'Batal']);
+                    } else {
+                        $q->where('pesanan.status_pengerjaan', $this->labelStatusDb($statFilter));
+                    }
+                })
+                ->when($dari && $sampai, function ($q) use ($dari, $sampai) {
+                    $q->whereDate('pesanan.created_at', '>=', $dari)
+                      ->whereDate('pesanan.created_at', '<=', $sampai);
+                })
+                ->when($dari && !$sampai, function ($q) use ($dari) {
+                    $q->whereDate('pesanan.created_at', '>=', $dari);
+                })
+                ->when(!$dari && $sampai, function ($q) use ($sampai) {
+                    $q->whereDate('pesanan.created_at', '<=', $sampai);
+                })
+                ->when($kataCari !== '', function ($q) use ($kataCari) {
+                    $pola = '%' . $kataCari . '%';
+                    $q->where(function ($sub) use ($pola) {
+                        $sub->where('pesanan.no_pesanan', 'like', $pola)
+                            ->orWhere('pesanan.nama_proyek', 'like', $pola)
+                            ->orWhere('klien.name', 'like', $pola)
+                            ->orWhere('desainer.name', 'like', $pola)
+                            ->orWhere('katalog_layanan.nama_layanan', 'like', $pola);
+                    });
+                })
                 ->orderBy('pesanan.created_at', 'desc')
                 ->orderBy('pesanan.id', 'desc');
-
-            if ($kategori !== null && trim($kategori) !== '') {
-                $query->where('katalog_layanan.kategori', trim($kategori));
-            }
-
-            if ($status !== null && trim($status) !== '' && trim($status) !== 'Semua') {
-                if (trim($status) === 'Melewati Deadline') {
-                    $query->whereDate('pesanan.deadline', '<', now()->toDateString())
-                        ->whereNotIn('pesanan.status_pengerjaan', ['Selesai', 'Batal']);
-                } else {
-                    $statusDb = $this->labelStatusDb($status);
-                    $query->where('pesanan.status_pengerjaan', $statusDb);
-                }
-            }
-
-            if ($cari !== null && trim($cari) !== '') {
-                $q = '%' . trim($cari) . '%';
-                $query->where(function ($sub) use ($q) {
-                    $sub->where('pesanan.no_pesanan', 'like', $q)
-                        ->orWhere('pesanan.nama_proyek', 'like', $q)
-                        ->orWhere('klien.name', 'like', $q)
-                        ->orWhere('desainer.name', 'like', $q)
-                        ->orWhere('katalog_layanan.nama_layanan', 'like', $q);
-                });
-            }
 
             $rows = $query->get();
             if ($rows->isEmpty()) {

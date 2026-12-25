@@ -175,27 +175,11 @@ class Mpesanan
     }
 
     /**
-     * Hasilkan nomor pesanan otomatis berurutan: ORD-YYMM0001.
+     * Hasilkan nomor pesanan otomatis berurutan: ORD-YYMM0001 (terpusat via Viz3dHelper).
      */
     public function buatNoPesanan(): string
     {
-        $prefix = 'ORD-' . date('ym');
-
-        if (!$this->tabelTersedia('pesanan')) {
-            return $prefix . '0001';
-        }
-
-        $terakhir = DB::table('pesanan')
-            ->where('no_pesanan', 'like', $prefix . '%')
-            ->orderBy('no_pesanan', 'desc')
-            ->first();
-
-        if (!$terakhir || empty($terakhir->no_pesanan)) {
-            return $prefix . '0001';
-        }
-
-        $urutan = (int) substr($terakhir->no_pesanan, strlen($prefix));
-        return $prefix . str_pad((string) ($urutan + 1), 4, '0', STR_PAD_LEFT);
+        return buatKodeOtomatis('pesanan', 'no_pesanan', 'ORD-', true, 4);
     }
 
     /**
@@ -243,6 +227,11 @@ class Mpesanan
     public function simpanPesananLengkap(array $dataPesanan, array $dataPembayaran, string $keteranganRiwayat): int
     {
         return (int) DB::transaction(function () use ($dataPesanan, $dataPembayaran, $keteranganRiwayat) {
+            // Pastikan nomor pesanan selalu terisi & bebas duplikat dalam transaksi (lockForUpdate)
+            if (empty($dataPesanan['no_pesanan']) || DB::table('pesanan')->where('no_pesanan', $dataPesanan['no_pesanan'])->exists()) {
+                $dataPesanan['no_pesanan'] = $this->buatNoPesanan();
+            }
+
             $idPesanan = (int) DB::table('pesanan')->insertGetId(array_merge($dataPesanan, [
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -327,6 +316,42 @@ class Mpesanan
                     'id_pesanan' => $idPesanan,
                     'status'     => $pesanan->status_pengerjaan,
                     'keterangan' => 'Pembayaran terverifikasi lunas melalui Midtrans' . $infoChannel . '.',
+                    'created_at' => now(),
+                ]);
+            }
+        });
+    }
+
+    /**
+     * Perbarui status pesanan & pembayaran saat transaksi Midtrans gagal/dibatalkan secara idempoten.
+     */
+    public function tandaiPembayaranGagal(int $idPesanan, ?string $statusMidtrans = null, ?string $metodeMidtrans = null): void
+    {
+        DB::transaction(function () use ($idPesanan, $statusMidtrans, $metodeMidtrans) {
+            $pesanan = DB::table('pesanan')->where('id', $idPesanan)->first();
+            if (!$pesanan || $pesanan->status_bayar === 'Lunas') {
+                return;
+            }
+
+            $sudahGagal = ($pesanan->status_bayar === 'Gagal');
+
+            DB::table('pesanan')
+                ->where('id', $idPesanan)
+                ->update([
+                    'status_bayar' => 'Gagal',
+                    'updated_at'   => now(),
+                ]);
+
+            $mpembayaran = new Mpembayaran();
+            $mpembayaran->perbaruiStatusVerifikasi($idPesanan, 'Ditolak', $metodeMidtrans);
+
+            if (!$sudahGagal) {
+                $detailStatus = $statusMidtrans ? strtoupper(trim($statusMidtrans)) : 'GAGAL';
+                $infoChannel  = $metodeMidtrans ? " ({$metodeMidtrans})" : '';
+                DB::table('riwayat_status_pesanan')->insert([
+                    'id_pesanan' => $idPesanan,
+                    'status'     => $pesanan->status_pengerjaan,
+                    'keterangan' => "Pembayaran Midtrans gagal/dibatalkan ({$detailStatus}){$infoChannel}. Klien dapat mencoba pembayaran kembali.",
                     'created_at' => now(),
                 ]);
             }

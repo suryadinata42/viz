@@ -64,6 +64,7 @@ class CekRole
 
         if (!empty($rolesDiizinkan) && !in_array($levelUser, $rolesDiizinkan, true)) {
             $tujuan = match ($levelUser) {
+                'pemilik'  => route('pemilik.dashboard'),
                 'admin'    => route('admin.layanan'),
                 'desainer' => route('desainer.portofolio'),
                 default    => route('publik.beranda'),

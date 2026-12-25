@@ -19,7 +19,30 @@ class CadminBot extends Controller
         $daftarFaqDb = $mbot->ambilSemuaFaq($request->query('cari'));
         $statusChatbotDb = $mbot->ambilPengaturan();
 
-        return view('admin.chatbot', compact('judul', 'daftarFaqDb', 'statusChatbotDb'));
+        return view('admin.chatbot.view', compact('judul', 'daftarFaqDb', 'statusChatbotDb'));
+    }
+
+    public function create()
+    {
+        $judul = 'Tambah Data Chatbot';
+        return view('admin.chatbot.tambah', compact('judul'));
+    }
+
+    public function edit($id)
+    {
+        $judul = 'Ubah Data Chatbot';
+        $mbot = new MadminBot();
+        $faq = $mbot->cariFaqById((int) $id);
+
+        if (!$faq) {
+            return redirect()->route('admin.chatbot')->with('status', [
+                'judul' => 'Tidak Ditemukan',
+                'pesan' => 'Data tanya jawab ChatBot tidak ditemukan.',
+                'icon'  => 'warning',
+            ]);
+        }
+
+        return view('admin.chatbot.edit', compact('judul', 'faq'));
     }
 
     public function toggleStatus()

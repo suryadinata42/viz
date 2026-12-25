@@ -403,6 +403,7 @@ class CapiPembayaran extends Controller
             ],
             'callbacks' => [
                 'finish' => $request->getSchemeAndHttpHost() . '/pesanan/pembayaran-selesai',
+                'error'  => $request->getSchemeAndHttpHost() . '/pesanan/pembayaran-gagal',
             ],
         ];
 

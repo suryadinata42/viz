@@ -50,7 +50,7 @@
             <ul>
                 <li>
                     <a href="{{ route('admin.layanan') }}"
-                       @if(Request::routeIs('admin.layanan')) aria-current="page" @endif>
+                       @if(Request::routeIs('admin.layanan*')) aria-current="page" @endif>
                         <i class="fa-solid fa-layer-group"></i>
                         <span>Layanan</span>
                     </a>
@@ -64,7 +64,7 @@
                 </li>
                 <li>
                     <a href="{{ route('admin.chatbot') }}"
-                       @if(Request::routeIs('admin.chatbot')) aria-current="page" @endif>
+                       @if(Request::routeIs('admin.chatbot*')) aria-current="page" @endif>
                         <i class="fa-solid fa-robot"></i>
                         <span>Chatbot</span>
                     </a>
@@ -102,6 +102,17 @@
 
         {{-- Area konten utama --}}
         <main class="ad-main">
+            <nav aria-label="Breadcrumb">
+                <ol class="ad-breadcrumb">
+                    <li><a href="{{ route('admin.layanan') }}"><i class="fa-solid fa-house"></i> Panel Admin</a></li>
+                    @hasSection('breadcrumb')
+                        @yield('breadcrumb')
+                    @else
+                        <li class="sep" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></li>
+                        <li class="aktif" aria-current="page">@yield('judul', 'Dashboard')</li>
+                    @endif
+                </ol>
+            </nav>
             @yield('konten')
         </main>
     </div>

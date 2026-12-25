@@ -5,46 +5,22 @@ namespace App\Http\Controllers;
 use App\Models\MdesainerPorto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Controller Modul #2: Mengelola Portofolio Desainer
  * - S3-7-a : Menambah Karya Portofolio
  * - S3-7-b : Mengubah dan Menghapus Karya Portofolio
  * - S3-8-a : Mengatur Spesialisasi dan Status Ketersediaan
+ * Menggunakan MdesainerPorto berbasis Query Builder (DB::table) sepenuhnya.
  */
 class CdesainerPorto extends Controller
 {
-    /**
-     * Ambil ID desainer aktif (fallback 1 saat pratinjau tanpa login).
-     */
-    private function idDesainerAktif()
+    private function idDesainerAktif(): int
     {
-        return Auth::id() ?? 1;
+        return (int) (Auth::id() ?? 1);
     }
 
-    /**
-     * Hasilkan kode bisnis otomatis untuk portofolio (PRT-0001, PRT-0002, dst.).
-     */
-    private function kodePortofolio(): string
-    {
-        $terakhir = MdesainerPorto::orderBy('id_portofolio', 'desc')->first();
-
-        if (!$terakhir || empty($terakhir->id_portofolio)) {
-            return 'PRT-0001';
-        }
-
-        $nomorTerakhir = (int) substr($terakhir->id_portofolio, 4);
-        $nomorBaru = $nomorTerakhir + 1;
-
-        return 'PRT-' . str_pad($nomorBaru, 4, '0', STR_PAD_LEFT);
-    }
-
-    /**
-     * Tentukan tipe file karya berdasarkan ekstensi ('3d' atau 'image').
-     */
     private function deteksiTipeFile(string $ekstensi): string
     {
         return in_array(strtolower($ekstensi), ['glb', 'gltf'], true) ? '3d' : 'image';
@@ -57,33 +33,52 @@ class CdesainerPorto extends Controller
     {
         $judul = 'Portofolio Saya';
         $idDesainer = $this->idDesainerAktif();
+        $mporto = new MdesainerPorto();
 
-        $daftarKarya = collect();
-        $profilDesainer = null;
+        $daftarKarya = $mporto->ambilSemuaByDesainer(
+            $idDesainer,
+            $request->query('cari'),
+            $request->query('kategori')
+        );
+        $profilDesainer = $mporto->ambilProfilDesainer($idDesainer);
 
-        if (Schema::hasTable('mengelola_portofolio')) {
-            $query = MdesainerPorto::where('id_desainer', $idDesainer);
+        return view('desainer.portofolio.view', compact('judul', 'daftarKarya', 'profilDesainer'));
+    }
 
-            if ($request->filled('cari')) {
-                $cari = $request->query('cari');
-                $query->where(function ($q) use ($cari) {
-                    $q->where('nama_karya', 'like', '%' . $cari . '%')
-                      ->orWhere('deskripsi', 'like', '%' . $cari . '%');
-                });
-            }
+    /**
+     * S3-7-a: Tampilkan halaman form tambah karya portofolio baru.
+     */
+    public function create()
+    {
+        $judul = 'Tambah Karya Portofolio';
+        $idDesainer = $this->idDesainerAktif();
+        $mporto = new MdesainerPorto();
+        $profilDesainer = $mporto->ambilProfilDesainer($idDesainer);
 
-            if ($request->filled('kategori')) {
-                $query->where('kategori', $request->query('kategori'));
-            }
+        return view('desainer.portofolio.tambah', compact('judul', 'profilDesainer'));
+    }
 
-            $daftarKarya = $query->orderBy('created_at', 'desc')->get();
+    /**
+     * S3-7-b: Tampilkan halaman form ubah karya portofolio.
+     */
+    public function edit($id)
+    {
+        $judul = 'Ubah Karya Portofolio';
+        $idDesainer = $this->idDesainerAktif();
+        $mporto = new MdesainerPorto();
+        $karya = $mporto->cariMilikDesainer((int) $id, $idDesainer);
+
+        if (!$karya) {
+            return redirect()->route('desainer.portofolio')->with('status', [
+                'judul' => 'Tidak Ditemukan',
+                'pesan' => 'Karya portofolio tidak ditemukan atau bukan milik Anda.',
+                'icon'  => 'warning',
+            ]);
         }
 
-        if (Schema::hasTable('desainer')) {
-            $profilDesainer = DB::table('desainer')->where('id', $idDesainer)->first();
-        }
+        $profilDesainer = $mporto->ambilProfilDesainer($idDesainer);
 
-        return view('desainer.portofolio', compact('judul', 'daftarKarya', 'profilDesainer'));
+        return view('desainer.portofolio.edit', compact('judul', 'karya', 'profilDesainer'));
     }
 
     /**
@@ -124,14 +119,14 @@ class CdesainerPorto extends Controller
         }
         $file->move($folderTujuan, $namaFile);
 
-        MdesainerPorto::create([
-            'id_portofolio' => $this->kodePortofolio(),
-            'id_desainer'   => $this->idDesainerAktif(),
-            'kategori'      => $request->kategori,
-            'nama_karya'    => $request->nama,
-            'deskripsi'     => $request->deskripsi,
-            'file_karya'    => 'uploads/portofolio/' . $namaFile,
-            'tipe_file'     => $this->deteksiTipeFile($ekstensi),
+        $mporto = new MdesainerPorto();
+        $mporto->simpan([
+            'id_desainer' => $this->idDesainerAktif(),
+            'kategori'    => $request->kategori,
+            'nama_karya'  => $request->nama,
+            'deskripsi'   => $request->deskripsi,
+            'file_karya'  => 'uploads/portofolio/' . $namaFile,
+            'tipe_file'   => $this->deteksiTipeFile($ekstensi),
         ]);
 
         return redirect()->route('desainer.portofolio')->with('status', [
@@ -146,7 +141,17 @@ class CdesainerPorto extends Controller
      */
     public function update(Request $request, $id)
     {
-        $karya = MdesainerPorto::findOrFail($id);
+        $idDesainer = $this->idDesainerAktif();
+        $mporto = new MdesainerPorto();
+        $karya = $mporto->cariMilikDesainer((int) $id, $idDesainer);
+
+        if (!$karya) {
+            return redirect()->route('desainer.portofolio')->with('status', [
+                'judul' => 'Tidak Ditemukan',
+                'pesan' => 'Karya portofolio tidak ditemukan atau bukan milik Anda.',
+                'icon'  => 'warning',
+            ]);
+        }
 
         $request->validate([
             'kategori'  => 'required|in:Desain Grafis,3D Modelling',
@@ -195,7 +200,7 @@ class CdesainerPorto extends Controller
             $dataUpdate['tipe_file'] = $this->deteksiTipeFile($ekstensi);
         }
 
-        $karya->update($dataUpdate);
+        $mporto->ubah((int) $id, $idDesainer, $dataUpdate);
 
         return redirect()->route('desainer.portofolio')->with('status', [
             'judul' => 'Berhasil',
@@ -209,13 +214,23 @@ class CdesainerPorto extends Controller
      */
     public function destroy($id)
     {
-        $karya = MdesainerPorto::findOrFail($id);
+        $idDesainer = $this->idDesainerAktif();
+        $mporto = new MdesainerPorto();
+        $karya = $mporto->cariMilikDesainer((int) $id, $idDesainer);
+
+        if (!$karya) {
+            return redirect()->route('desainer.portofolio')->with('status', [
+                'judul' => 'Tidak Ditemukan',
+                'pesan' => 'Karya portofolio tidak ditemukan atau bukan milik Anda.',
+                'icon'  => 'warning',
+            ]);
+        }
 
         if (!empty($karya->file_karya) && File::exists(public_path($karya->file_karya))) {
             File::delete(public_path($karya->file_karya));
         }
 
-        $karya->delete();
+        $mporto->hapus((int) $id, $idDesainer);
 
         return redirect()->route('desainer.portofolio')->with('status', [
             'judul' => 'Terhapus',
@@ -242,15 +257,14 @@ class CdesainerPorto extends Controller
             'spesialisasi.min'      => 'Pilih minimal satu bidang spesialisasi.',
         ]);
 
-        if (Schema::hasTable('desainer')) {
-            DB::table('desainer')
-                ->where('id', $this->idDesainerAktif())
-                ->update([
-                    'status_ketersediaan' => $request->status,
-                    'spesialisasi'        => json_encode(array_values($request->spesialisasi)),
-                    'updated_at'          => now(),
-                ]);
-        } else {
+        $mporto = new MdesainerPorto();
+        $tersimpan = $mporto->perbaruiKetersediaan(
+            $this->idDesainerAktif(),
+            $request->status,
+            $request->spesialisasi
+        );
+
+        if (!$tersimpan) {
             session([
                 'profil_desainer' => [
                     'nama'         => Auth::user()->name ?? 'Raka Pratama',
