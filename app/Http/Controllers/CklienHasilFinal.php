@@ -36,7 +36,7 @@ class CklienHasilFinal extends Controller
             $pesananFinal = $mfinal->ambilDetailHasilFinal($idKlien, (int) $daftarPesananFinal[0]['id']);
         }
 
-        return view('klien.hasil-final', compact('judul', 'daftarPesananFinal', 'pesananFinal'));
+        return view('klien.hasil-final.view', compact('judul', 'daftarPesananFinal', 'pesananFinal'));
     }
 
     public function download($id, int $index = 0)

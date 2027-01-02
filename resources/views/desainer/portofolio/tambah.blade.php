@@ -1,4 +1,4 @@
-@extends('layout.desainer')
+@extends('layout.admin')
 
 @section('judul', $judul ?? 'Tambah Karya Portofolio')
 

@@ -14,7 +14,7 @@ class CadminKelolaDesainer extends Controller
         $cari   = $request->filled('cari') ? (string) $request->query('cari') : null;
         $daftarAkunDb = $mAkun->ambilSemua($cari);
 
-        return view('admin.akun-desainer', compact('judul', 'daftarAkunDb'));
+        return view('admin.akun-desainer.view', compact('judul', 'daftarAkunDb'));
     }
 
     public function toggleStatus(Request $request, $id)

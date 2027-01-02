@@ -27,7 +27,7 @@ class CdesainerRevisi extends Controller
             $request->query('status')
         );
 
-        return view('desainer.revisi', compact('judul', 'profilNav', 'daftarRevisi'));
+        return view('desainer.revisi.view', compact('judul', 'profilNav', 'daftarRevisi'));
     }
 
     public function downloadLampiranKlien($id)

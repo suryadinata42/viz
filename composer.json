@@ -21,7 +21,8 @@
     },
     "autoload": {
         "files": [
-            "app/Helpers/Viz3dHelper.php"
+            "app/Helpers/Viz3dHelper.php",
+            "app/Helpers/MidtransHelper.php"
         ],
         "psr-4": {
             "App\\": "app/",

@@ -14,7 +14,7 @@ class CadminVerifikasi extends Controller
 
         $daftarPendaftarDb = $mverif->ambilMenungguVerifikasi($request->query('cari'));
 
-        return view('admin.verifikasi-desainer', compact('judul', 'daftarPendaftarDb'));
+        return view('admin.verifikasi-desainer.view', compact('judul', 'daftarPendaftarDb'));
     }
 
     public function setujui(Request $request, $id)

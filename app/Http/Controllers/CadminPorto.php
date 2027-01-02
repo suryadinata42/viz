@@ -43,7 +43,7 @@ class CadminPorto extends Controller
             ->orderBy('mengelola_portofolio.created_at', $urutan === 'terlama' ? 'asc' : 'desc')
             ->get();
 
-        return view('admin.portofolio', compact('judul', 'daftarPortofolioDb'));
+        return view('admin.portofolio.view', compact('judul', 'daftarPortofolioDb'));
     }
 
     public function destroy(Request $request, $id)

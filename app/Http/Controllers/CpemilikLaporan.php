@@ -42,7 +42,7 @@ class CpemilikLaporan extends Controller
         $m = new MpemilikLaporan();
         $data = $m->ambilDashboard($periode);
 
-        return view('pemilik.dashboard', [
+        return view('pemilik.dashboard.view', [
             'judul' => 'Dashboard Ringkasan Bisnis',
             'data'  => $data,
         ]);
@@ -62,7 +62,7 @@ class CpemilikLaporan extends Controller
         $m = new MpemilikLaporan();
         $laporan = $m->ambilLaporanPemesanan($filter['dari'], $filter['sampai'], $filter['cari']);
 
-        return view('pemilik.pemesanan', [
+        return view('pemilik.pemesanan.view', [
             'judul'   => 'Laporan Jumlah Pesanan',
             'laporan' => $laporan,
             'filter'  => $filter,
@@ -83,7 +83,7 @@ class CpemilikLaporan extends Controller
         $m = new MpemilikLaporan();
         $laporan = $m->ambilLaporanPemesanan($filter['dari'], $filter['sampai'], $filter['cari']);
 
-        return view('pemilik.cetak-pemesanan', [
+        return view('pemilik.pemesanan.cetak', [
             'judul'   => 'Cetak Laporan Jumlah Pesanan',
             'laporan' => $laporan,
             'filter'  => $filter,
@@ -137,7 +137,7 @@ class CpemilikLaporan extends Controller
         $m = new MpemilikLaporan();
         $laporan = $m->ambilLaporanKeuangan($filter['dari'], $filter['sampai'], $filter['cari']);
 
-        return view('pemilik.keuangan', [
+        return view('pemilik.keuangan.view', [
             'judul'   => 'Laporan Keuangan',
             'laporan' => $laporan,
             'filter'  => $filter,
@@ -158,7 +158,7 @@ class CpemilikLaporan extends Controller
         $m = new MpemilikLaporan();
         $laporan = $m->ambilLaporanKeuangan($filter['dari'], $filter['sampai'], $filter['cari']);
 
-        return view('pemilik.cetak-keuangan', [
+        return view('pemilik.keuangan.cetak', [
             'judul'   => 'Cetak Laporan Keuangan',
             'laporan' => $laporan,
             'filter'  => $filter,
@@ -210,7 +210,7 @@ class CpemilikLaporan extends Controller
         $m = new MpemilikLaporan();
         $daftarProyek = $m->ambilStatusProyek($validated['cari'] ?? null);
 
-        return view('pemilik.proyek', [
+        return view('pemilik.proyek.view', [
             'judul'        => 'Pantau Status Proyek',
             'daftarProyek' => $daftarProyek,
             'cari'         => $validated['cari'] ?? '',
@@ -232,7 +232,7 @@ class CpemilikLaporan extends Controller
         $m = new MpemilikLaporan();
         $daftarRiwayat = $m->ambilRiwayatKomplain($jenis, $periode, $cari);
 
-        return view('pemilik.komplain', [
+        return view('pemilik.komplain.view', [
             'judul'         => 'Riwayat Komplain, Refund & Re-assign',
             'daftarRiwayat' => $daftarRiwayat,
             'jenis'         => $jenis,

@@ -77,7 +77,7 @@
                                 {{ $d['estimasi'] }} Hari
                             </td>
                             <td class="aksi" data-label="Aksi">
-                                <form action="{{ route('admin.layanan.hapus', $d['id']) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus data ini?');" style="display:inline-flex;gap:.4rem;align-items:center;">
+                                <form action="{{ route('admin.layanan.hapus', $d['id']) }}" method="POST" class="form-hapus-layanan" data-nama="{{ $d['nama'] }}" style="display:inline-flex;gap:.4rem;align-items:center;">
                                     @csrf
                                     @method('DELETE')
                                     <a href="{{ route('admin.layanan.edit', $d['id']) }}" class="ad-btn garis kecil">Ubah</a>
@@ -107,4 +107,29 @@
 
 @push('skrip')
     <script src="{{ asset('assets/js/admin-panel.js') }}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.form-hapus-layanan').forEach(function (form) {
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    const nama = form.dataset.nama || 'layanan ini';
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Hapus Layanan?',
+                        text: 'Yakin ingin menghapus layanan "' + nama + '"?',
+                        showCancelButton: true,
+                        confirmButtonText: 'Ya, Hapus',
+                        cancelButtonText: 'Batal',
+                        confirmButtonColor: '#E00000',
+                        cancelButtonColor: '#6B7280',
+                        reverseButtons: true
+                    }).then(function (hasil) {
+                        if (hasil.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+                });
+            });
+        });
+    </script>
 @endpush

@@ -132,7 +132,7 @@ class CadminPesanan extends Controller
         $daftarDesainerTersedia = $mpesanan->ambilDesainerTersedia();
         $filterAktif = $kataCari !== '' || $katFilter !== '' || $statFilter !== '' || !empty($dari) || !empty($sampai);
 
-        return view('admin.pesanan', compact('judul', 'daftarPesananAdmin', 'daftarDesainerTersedia', 'filterAktif'));
+        return view('admin.pesanan.view', compact('judul', 'daftarPesananAdmin', 'daftarDesainerTersedia', 'filterAktif'));
     }
 
     public function detail($id)

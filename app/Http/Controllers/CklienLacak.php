@@ -33,7 +33,7 @@ class CklienLacak extends Controller
             $pesananAwal = $daftarPesananLacak[0];
         }
 
-        return view('klien.lacak-pesanan', compact('judul', 'daftarPesananLacak', 'pesananAwal'));
+        return view('klien.lacak-pesanan.view', compact('judul', 'daftarPesananLacak', 'pesananAwal'));
     }
 
     public function cari(Request $request)

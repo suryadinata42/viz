@@ -1,4 +1,4 @@
-@extends('layout.pemilik')
+@extends('layout.admin')
 
 @section('judul', 'Laporan Jumlah Pesanan')
 

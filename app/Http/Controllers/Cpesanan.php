@@ -59,7 +59,7 @@ class Cpesanan extends Controller
             ? $request->query('kategori')
             : 'Desain Grafis';
 
-        return view('klien.buat-pesanan', compact('judul', 'layanan', 'desainer', 'kategoriAwal'));
+        return view('klien.buat-pesanan.view', compact('judul', 'layanan', 'desainer', 'kategoriAwal'));
     }
 
     public function store(Request $request)

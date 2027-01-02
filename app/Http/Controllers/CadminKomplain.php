@@ -79,7 +79,7 @@ class CadminKomplain extends Controller
 
         $daftarDesainer = $mkomp->ambilDesainerAktif();
 
-        return view('admin.komplain', compact(
+        return view('admin.komplain.view', compact(
             'judul',
             'ringkasanStatus',
             'daftarKomplain',

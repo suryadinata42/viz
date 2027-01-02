@@ -27,7 +27,7 @@ class CdesainerPesanan extends Controller
             $request->query('status')
         );
 
-        return view('desainer.tugas', compact('judul', 'profilNav', 'daftarTugasDesainer'));
+        return view('desainer.tugas.view', compact('judul', 'profilNav', 'daftarTugasDesainer'));
     }
 
     public function detail($id)
@@ -47,7 +47,7 @@ class CdesainerPesanan extends Controller
             ]);
         }
 
-        return view('desainer.tugas-detail', compact('judul', 'profilNav', 'tugas'));
+        return view('desainer.tugas.detail', compact('judul', 'profilNav', 'tugas'));
     }
 
     public function downloadReferensi($id)
@@ -174,7 +174,7 @@ class CdesainerPesanan extends Controller
         $profilNav = $mdesainer->ambilProfilDesainer($idDesainer);
         $daftarHasilFinal = $mdesainer->ambilDaftarHasilFinal($idDesainer);
 
-        return view('desainer.hasil-final', compact('judul', 'profilNav', 'daftarHasilFinal'));
+        return view('desainer.hasil-final.view', compact('judul', 'profilNav', 'daftarHasilFinal'));
     }
 
     public function uploadHasilFinal(Request $request, $id)

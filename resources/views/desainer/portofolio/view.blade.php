@@ -1,4 +1,4 @@
-@extends('layout.desainer')
+@extends('layout.admin')
 
 @section('judul', $judul ?? 'Portofolio Saya')
 
@@ -18,8 +18,7 @@
                 <i class="fa-solid fa-plus"></i>
                 <span>Tambah Karya</span>
             </a>
-        </div>
-    </div>
+    </div>  
 
     <section class="ad-kartu ad-status" aria-labelledby="judulProfilKetersediaan">
         <div class="ad-status-ikon" aria-hidden="true">
@@ -118,8 +117,8 @@
 
                     <form action="{{ route('desainer.portofolio.hapus', $d->id) }}"
                           method="POST"
-                          onsubmit="return confirm('Yakin ingin menghapus data ini?');"
-                          class="ad-karya-aksi">
+                          class="ad-karya-aksi form-hapus-karya"
+                          data-nama="{{ $d->nama_karya }}">
                         @csrf
                         @method('DELETE')
                         <a href="{{ route('desainer.portofolio.edit', $d->id) }}" class="ad-btn garis kecil">
@@ -214,6 +213,32 @@
 
 @push('skrip')
     <script src="{{ asset('assets/js/desainer-portofolio.js') }}"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.form-hapus-karya').forEach(function (form) {
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    const nama = form.dataset.nama || 'karya ini';
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Hapus Karya?',
+                        text: 'Yakin ingin menghapus "' + nama + '" dari portofolio?',
+                        showCancelButton: true,
+                        confirmButtonText: 'Ya, Hapus',
+                        cancelButtonText: 'Batal',
+                        confirmButtonColor: '#E00000',
+                        cancelButtonColor: '#6B7280',
+                        reverseButtons: true
+                    }).then(function (hasil) {
+                        if (hasil.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+                });
+            });
+        });
+    </script>
 
     @if (session('status'))
         <script>

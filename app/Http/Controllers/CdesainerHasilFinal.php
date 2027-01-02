@@ -27,7 +27,7 @@ class CdesainerHasilFinal extends Controller
             $request->query('status')
         );
 
-        return view('desainer.hasil-final', compact('judul', 'profilNav', 'daftarHasilFinal'));
+        return view('desainer.hasil-final.view', compact('judul', 'profilNav', 'daftarHasilFinal'));
     }
 
     public function detail($id)

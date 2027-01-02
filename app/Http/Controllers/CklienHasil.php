@@ -59,7 +59,7 @@ class CklienHasil extends Controller
             $pesananTinjau = $mklien->ambilDetailPesananKlien($idKlien, (int) $prioritas['id']);
         }
 
-        return view('klien.tinjau-hasil', compact('judul', 'daftarPesananKlien', 'pesananTinjau', 'paketKuota'));
+        return view('klien.tinjau-hasil.view', compact('judul', 'daftarPesananKlien', 'pesananTinjau', 'paketKuota'));
     }
 
     public function setujui($id)

@@ -7,11 +7,9 @@ use App\Models\Mpesanan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
 class CapiPembayaran extends Controller
@@ -34,183 +32,16 @@ class CapiPembayaran extends Controller
         return response()->json($payload, $httpCode, [], JSON_PRETTY_PRINT);
     }
 
-    private function ambilServerKey(): string
-    {
-        return trim((string) config('services.midtrans.server_key'), " \t\n\r\0\x0B\"'");
-    }
-
-    private function isSandbox(string $serverKey): bool
-    {
-        if (str_contains($serverKey, '*')) {
-            Log::error('Midtrans API gagal: MIDTRANS_SERVER_KEY mengandung karakter sensor (*).');
-            return $this->jsonResponse(
-                'error',
-                'MIDTRANS_SERVER_KEY di file .env masih mengandung karakter sensor (*). Salin Server Key penuh (tanpa sensor) dari Midtrans Dashboard -> Settings -> Access Keys.',
-                null,
-                422
-            );
-        }
-
-        $isProduction = filter_var(config('services.midtrans.is_production', false), FILTER_VALIDATE_BOOLEAN);
-        return !$isProduction || str_starts_with($serverKey, 'SB-');
-    }
-
-    private function validasiServerKey(string $serverKey): ?JsonResponse
-    {
-        if ($serverKey === '') {
-            Log::error('Midtrans API gagal: MIDTRANS_SERVER_KEY kosong pada konfigurasi .env.');
-            return $this->jsonResponse(
-                'error',
-                'Konfigurasi MIDTRANS_SERVER_KEY di file .env masih kosong. Isi dengan Server Key Sandbox (diawali SB-Mid-server-) lalu jalankan php artisan config:clear.',
-                null,
-                500
-            );
-        }
-
-        if (str_contains($serverKey, '*')) {
-            Log::error('Midtrans API gagal: MIDTRANS_SERVER_KEY mengandung karakter sensor (*).');
-            return $this->jsonResponse(
-                'error',
-                'MIDTRANS_SERVER_KEY di file .env masih mengandung karakter sensor (*). Salin Server Key penuh (tanpa sensor) dari Midtrans Dashboard -> Settings -> Access Keys.',
-                null,
-                422
-            );
-        }
-
-        $isProduction = filter_var(config('services.midtrans.is_production', false), FILTER_VALIDATE_BOOLEAN);
-        if (!$isProduction && !str_starts_with($serverKey, 'SB-Mid-server-')) {
-            Log::error('Midtrans API gagal: format MIDTRANS_SERVER_KEY tidak sesuai mode Sandbox.', [
-                'prefix' => substr($serverKey, 0, 14),
-            ]);
-
-            return $this->jsonResponse(
-                'error',
-                'Format MIDTRANS_SERVER_KEY di file .env tidak valid untuk mode Sandbox. Server Key Sandbox Midtrans wajib diawali "SB-Mid-server-" (bukan Client Key atau key Production).',
-                null,
-                422
-            );
-        }
-
-        return null;
-    }
-
-    private function ekstrakPesanErrorMidtrans(\Illuminate\Http\Client\Response $response): array
-    {
-        $httpCode      = $response->status();
-        $rawBody       = trim((string) $response->body());
-        $statusMessage = $response->json('status_message');
-        $errorMessages = $response->json('error_messages');
-        $jsonError     = $response->json('error');
-        $jsonMessage   = $response->json('message');
-
-        $bagianPesan = [];
-
-        if (is_string($statusMessage) && trim($statusMessage) !== '') {
-            $bagianPesan[] = trim($statusMessage);
-        }
-
-        if (is_array($errorMessages) && !empty($errorMessages)) {
-            $teksErrors = implode('; ', array_filter(array_map('strval', $errorMessages)));
-            if ($teksErrors !== '' && !in_array($teksErrors, $bagianPesan, true)) {
-                $bagianPesan[] = $teksErrors;
-            }
-        } elseif (is_string($errorMessages) && trim($errorMessages) !== '') {
-            $bagianPesan[] = trim($errorMessages);
-        }
-
-        if (empty($bagianPesan) && is_string($jsonMessage) && trim($jsonMessage) !== '') {
-            $bagianPesan[] = trim($jsonMessage);
-        }
-
-        if (empty($bagianPesan) && is_string($jsonError) && trim($jsonError) !== '') {
-            $bagianPesan[] = trim($jsonError);
-        }
-
-        if (empty($bagianPesan) && $rawBody !== '') {
-            $teksBersih = trim(strip_tags($rawBody));
-            if ($teksBersih !== '') {
-                $bagianPesan[] = mb_substr($teksBersih, 0, 300);
-            }
-        }
-
-        $pesanFinal = !empty($bagianPesan)
-            ? implode(' — ', $bagianPesan)
-            : ($httpCode === 401
-                ? 'Midtrans mengembalikan HTTP 401 Unauthorized (respons kosong). Pastikan MIDTRANS_SERVER_KEY Sandbox pada .env aktif dan restart server lokal.'
-                : 'Midtrans mengembalikan error HTTP ' . $httpCode . ' tanpa isi pesan.');
-
-        return [
-            'message'        => $pesanFinal,
-            'http_code'      => $httpCode,
-            'status_message' => $statusMessage,
-            'error_messages' => $errorMessages,
-            'raw_body'       => $rawBody !== '' ? mb_substr($rawBody, 0, 500) : null,
-        ];
-    }
-
-    private function hitungKuotaRevisi(string $paket): int
-    {
-        $p = strtolower($paket);
-        if (str_contains($p, 'premium')) {
-            return 5;
-        }
-        if (str_contains($p, 'standard') || str_contains($p, 'standar')) {
-            return 3;
-        }
-        return 1;
-    }
-
     private function kodePesanan(): string
     {
         $awalan = 'ORD-' . date('ym');
-        if (!Schema::hasTable('pesanan')) {
-            return $awalan . '0001';
-        }
-
-        $terakhir = DB::table('pesanan')
-            ->where('no_pesanan', 'like', $awalan . '%')
+        $terakhir = Mpesanan::where('no_pesanan', 'like', $awalan . '%')
             ->orderByDesc('no_pesanan')
             ->value('no_pesanan');
 
-        if (empty($terakhir)) {
-            return $awalan . '0001';
-        }
+        $nomorBaru = $terakhir ? ((int) substr((string) $terakhir, strlen($awalan))) + 1 : 1;
 
-        $nomorBaru = ((int) substr((string) $terakhir, strlen($awalan))) + 1;
         return $awalan . str_pad((string) $nomorBaru, 4, '0', STR_PAD_LEFT);
-    }
-
-    private function deteksiPaket(string $namaLayanan): string
-    {
-        $n = strtolower($namaLayanan);
-        if (str_contains($n, 'premium')) {
-            return 'Premium';
-        }
-        if (str_contains($n, 'standard') || str_contains($n, 'standar')) {
-            return 'Standard';
-        }
-        return 'Basic';
-    }
-
-    private function formatMetodeMidtrans(?string $paymentType): string
-    {
-        if (!$paymentType || trim($paymentType) === '') {
-            return 'Midtrans Snap';
-        }
-
-        $peta = [
-            'bank_transfer' => 'Midtrans (Transfer Bank)',
-            'echannel'      => 'Midtrans (Mandiri Bill)',
-            'permata'       => 'Midtrans (Permata VA)',
-            'gopay'         => 'Midtrans (GoPay)',
-            'shopeepay'     => 'Midtrans (ShopeePay)',
-            'qris'          => 'Midtrans (QRIS)',
-            'credit_card'   => 'Midtrans (Kartu Kredit)',
-            'cstore'        => 'Midtrans (Minimarket)',
-        ];
-
-        $kunci = strtolower(trim($paymentType));
-        return $peta[$kunci] ?? ('Midtrans (' . ucwords(str_replace('_', ' ', $kunci)) . ')');
     }
 
     public function buatSnap(Request $request): JsonResponse
@@ -246,13 +77,7 @@ class CapiPembayaran extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->jsonResponse(
-                'error',
-                'Validasi gagal',
-                null,
-                422,
-                ['errors' => $validator->errors()]
-            );
+            return $this->jsonResponse('error', 'Validasi gagal', null, 422, ['errors' => $validator->errors()]);
         }
 
         $validated = $validator->validated();
@@ -260,43 +85,19 @@ class CapiPembayaran extends Controller
 
         $layananDb = $mpesanan->cariLayananById((int) $validated['id_layanan']);
         if (!$layananDb) {
-            return $this->jsonResponse(
-                'error',
-                'Paket layanan tidak ditemukan atau sedang nonaktif.',
-                null,
-                404
-            );
+            return $this->jsonResponse('error', 'Paket layanan tidak ditemukan atau sedang nonaktif.', null, 404);
         }
 
-        $serverKey = $this->ambilServerKey();
-        if ($errKey = $this->validasiServerKey($serverKey)) {
-            return $errKey;
-        }
-
-        $idKlien = null;
-        if (!empty($validated['id_klien'])) {
-            $idKlien = $mpesanan->cariKlienValidById((int) $validated['id_klien']);
-        }
-        if ($idKlien === null && Auth::id()) {
-            $idKlien = (int) Auth::id();
-        }
-        if ($idKlien === null) {
-            $idKlien = $mpesanan->ambilIdKlienFallback();
-        }
+        $idKlien = !empty($validated['id_klien']) ? $mpesanan->cariKlienValidById((int) $validated['id_klien']) : null;
+        $idKlien = $idKlien ?? (Auth::id() ? (int) Auth::id() : $mpesanan->ambilIdKlienFallback());
         if (!$idKlien) {
-            return $this->jsonResponse(
-                'error',
-                'Akun klien belum tersedia di tabel users.',
-                null,
-                422
-            );
+            return $this->jsonResponse('error', 'Akun klien belum tersedia di tabel users.', null, 422);
         }
 
         $pathFileReferensi = null;
         if ($request->hasFile('file_referensi')) {
             $file = $request->file('file_referensi');
-            $ekstensi = strtolower($file->getClientOriginalExtension());
-            $namaFile = 'ref_' . date('YmdHis') . '_' . uniqid() . '.' . $ekstensi;
+            $namaFile = 'ref_' . date('YmdHis') . '_' . uniqid() . '.' . strtolower($file->getClientOriginalExtension());
             $folderTujuan = public_path('uploads/referensi');
 
             if (!File::isDirectory($folderTujuan)) {
@@ -311,20 +112,10 @@ class CapiPembayaran extends Controller
             ? (int) $validated['id_desainer']
             : null;
 
-        $penugasan = $mpesanan->tetapkanDesainer(
-            $layananDb->kategori,
-            $validated['mode_desainer'],
-            $idDesainerPilihan
-        );
-
+        $penugasan   = $mpesanan->tetapkanDesainer($layananDb->kategori, $validated['mode_desainer'], $idDesainerPilihan);
         $noPesanan   = $this->kodePesanan();
-        $paketLabel  = $this->deteksiPaket($layananDb->nama_layanan);
-        $kuotaRevisi = $this->hitungKuotaRevisi($layananDb->nama_layanan);
         $totalHarga  = (int) $layananDb->harga;
-        $metodeBayar = $validated['metode_bayar'] ?? 'Transfer Bank';
-        $penyedia    = $validated['penyedia_bayar'] ?? 'Midtrans Snap Sandbox';
-
-        $ketRiwayat = $penugasan['id_desainer'] !== null
+        $ketRiwayat  = $penugasan['id_desainer'] !== null
             ? 'Pesanan dibuat (Menunggu Pembayaran Midtrans). Calon desainer: ' . $penugasan['nama_desainer'] . '.'
             : 'Pesanan dibuat (Menunggu Pembayaran Midtrans). Masuk antrean penugasan Admin.';
 
@@ -335,7 +126,7 @@ class CapiPembayaran extends Controller
                 'id_layanan'        => $layananDb->id,
                 'id_desainer'       => $penugasan['id_desainer'],
                 'jenis_pekerjaan'   => $validated['jenis_pekerjaan'],
-                'paket_layanan'     => $paketLabel,
+                'paket_layanan'     => deteksiPaketLayanan($layananDb->nama_layanan),
                 'nama_proyek'       => $validated['nama_proyek'],
                 'deskripsi'         => $validated['deskripsi'],
                 'deadline'          => $validated['tenggat'],
@@ -344,13 +135,13 @@ class CapiPembayaran extends Controller
                 'file_referensi'    => $pathFileReferensi,
                 'link_referensi'    => $validated['link_referensi'] ?? null,
                 'total_harga'       => $totalHarga,
-                'kuota_revisi'      => $kuotaRevisi,
+                'kuota_revisi'      => hitungKuotaRevisi($layananDb->nama_layanan),
                 'status_bayar'      => 'Menunggu Pembayaran',
                 'status_pengerjaan' => $penugasan['status_pengerjaan'],
             ],
             [
-                'metode_pembayaran'   => $metodeBayar,
-                'penyedia_pembayaran' => $penyedia,
+                'metode_pembayaran'   => $validated['metode_bayar'] ?? 'Transfer Bank',
+                'penyedia_pembayaran' => $validated['penyedia_bayar'] ?? 'Midtrans Snap Sandbox',
                 'jumlah_bayar'        => $totalHarga,
                 'status_verifikasi'   => 'Pending',
                 'waktu_bayar'         => null,
@@ -358,12 +149,11 @@ class CapiPembayaran extends Controller
             $ketRiwayat
         );
 
+        $serverKey = ambilServerKeyMidtrans();
         $klienData = $mpesanan->ambilDataKlienById($idKlien);
-        $snapUrl = $this->isSandbox($serverKey)
+        $snapUrl   = isMidtransSandbox($serverKey)
             ? 'https://app.sandbox.midtrans.com/snap/v1/transactions'
             : 'https://app.midtrans.com/snap/v1/transactions';
-
-        $namaItem = mb_substr($layananDb->kategori . ' - ' . $layananDb->nama_layanan, 0, 50);
 
         $payloadMidtrans = [
             'transaction_details' => [
@@ -375,7 +165,7 @@ class CapiPembayaran extends Controller
                     'id'       => 'LAY-' . $layananDb->id,
                     'price'    => $totalHarga,
                     'quantity' => 1,
-                    'name'     => $namaItem,
+                    'name'     => mb_substr($layananDb->kategori . ' - ' . $layananDb->nama_layanan, 0, 50),
                 ],
             ],
             'customer_details' => [
@@ -396,54 +186,23 @@ class CapiPembayaran extends Controller
                 ->timeout(20)
                 ->post($snapUrl, $payloadMidtrans);
         } catch (\Throwable $e) {
-            Log::error('Midtrans Snap API koneksi gagal', [
-                'no_pesanan' => $noPesanan,
-                'endpoint'   => $snapUrl,
-                'error'      => $e->getMessage(),
-            ]);
-
-            return $this->jsonResponse(
-                'error',
-                'Gagal terhubung ke server Midtrans Snap API: ' . $e->getMessage(),
-                ['no_pesanan' => $noPesanan],
-                502
-            );
+            Log::error('Midtrans Snap API koneksi gagal', ['no_pesanan' => $noPesanan, 'error' => $e->getMessage()]);
+            return $this->jsonResponse('error', 'Gagal terhubung ke server Midtrans Snap API: ' . $e->getMessage(), ['no_pesanan' => $noPesanan], 502);
         }
 
         if ($response->failed() || empty($response->json('token'))) {
-            $detail = $this->ekstrakPesanErrorMidtrans($response);
+            $pesan = $response->json('status_message')
+                ?? implode('; ', (array) $response->json('error_messages', []))
+                ?: 'Midtrans mengembalikan error HTTP ' . $response->status();
 
-            Log::error('Midtrans Snap API mengembalikan error', [
-                'no_pesanan'     => $noPesanan,
-                'endpoint'       => $snapUrl,
-                'http_status'    => $detail['http_code'],
-                'status_message' => $detail['status_message'],
-                'error_messages' => $detail['error_messages'],
-                'response_body'  => $detail['raw_body'],
-            ]);
-
-            $kodeKembali = in_array($detail['http_code'], [400, 401, 403, 404, 422], true)
-                ? $detail['http_code']
-                : 502;
-
-            return $this->jsonResponse(
-                'error',
-                $detail['message'],
-                [
-                    'no_pesanan'     => $noPesanan,
-                    'midtrans_code'  => $detail['http_code'],
-                    'status_message' => $detail['status_message'],
-                    'error_messages' => $detail['error_messages'],
-                ],
-                $kodeKembali
-            );
+            Log::error('Midtrans Snap API error', ['no_pesanan' => $noPesanan, 'status' => $response->status(), 'body' => $response->body()]);
+            return $this->jsonResponse('error', $pesan, ['no_pesanan' => $noPesanan], $response->status() ?: 502);
         }
 
         $body = $response->json() ?? [];
-
         $snapToken = (string) $body['token'];
-        $mpembayaran = new Mpembayaran();
-        $mpembayaran->simpanSnapToken($idPesanan, $snapToken);
+
+        (new Mpembayaran())->simpanSnapToken($idPesanan, $snapToken);
 
         return $this->jsonResponse(
             'success',
@@ -457,7 +216,7 @@ class CapiPembayaran extends Controller
                 'status_bayar'      => 'Menunggu Pembayaran',
                 'status_pengerjaan' => $penugasan['status_pengerjaan'],
                 'desainer'          => $penugasan['nama_desainer'] ?? 'Antrean Penugasan Admin',
-                'mode'              => $this->isSandbox($serverKey) ? 'sandbox' : 'production',
+                'mode'              => isMidtransSandbox($serverKey) ? 'sandbox' : 'production',
             ],
             201
         );
@@ -470,20 +229,11 @@ class CapiPembayaran extends Controller
         $pesanan   = $mpesanan->cariPesananByNo($noPesanan);
 
         if (!$pesanan) {
-            return $this->jsonResponse(
-                'error',
-                'Nomor pesanan ' . $noPesanan . ' tidak ditemukan di database.',
-                null,
-                404
-            );
+            return $this->jsonResponse('error', 'Nomor pesanan ' . $noPesanan . ' tidak ditemukan di database.', null, 404);
         }
 
-        $serverKey = $this->ambilServerKey();
-        if ($errKey = $this->validasiServerKey($serverKey)) {
-            return $errKey;
-        }
-
-        $statusUrl = $this->isSandbox($serverKey)
+        $serverKey = ambilServerKeyMidtrans();
+        $statusUrl = isMidtransSandbox($serverKey)
             ? 'https://api.sandbox.midtrans.com/v2/' . urlencode($noPesanan) . '/status'
             : 'https://api.midtrans.com/v2/' . urlencode($noPesanan) . '/status';
 
@@ -494,25 +244,13 @@ class CapiPembayaran extends Controller
                 ->timeout(15)
                 ->get($statusUrl);
         } catch (\Throwable $e) {
-            Log::error('Midtrans Status API koneksi gagal', [
-                'no_pesanan' => $noPesanan,
-                'endpoint'   => $statusUrl,
-                'error'      => $e->getMessage(),
-            ]);
-
-            return $this->jsonResponse(
-                'error',
-                'Gagal terhubung ke Midtrans Status API: ' . $e->getMessage(),
-                null,
-                502
-            );
+            Log::error('Midtrans Status API koneksi gagal', ['no_pesanan' => $noPesanan, 'error' => $e->getMessage()]);
+            return $this->jsonResponse('error', 'Gagal terhubung ke Midtrans Status API: ' . $e->getMessage(), null, 502);
         }
 
         $body = $response->json() ?? [];
-        $httpMidtrans = $response->status();
 
-        // Midtrans mengembalikan 404 (status_code "404") bila klien belum memilih metode di popup Snap
-        if ($httpMidtrans === 404 || ($body['status_code'] ?? '') === '404') {
+        if ($response->status() === 404 || ($body['status_code'] ?? '') === '404') {
             $lunasDb = ($pesanan->status_bayar === 'Lunas');
             return $this->jsonResponse(
                 'success',
@@ -525,34 +263,13 @@ class CapiPembayaran extends Controller
                     'payment_type'       => null,
                     'desainer'           => $pesanan->nama_desainer ?: 'Antrean Penugasan Admin',
                     'status_pengerjaan'  => $pesanan->status_pengerjaan,
-                ],
-                200
+                ]
             );
         }
 
         if ($response->failed()) {
-            $detail = $this->ekstrakPesanErrorMidtrans($response);
-
-            Log::error('Midtrans Status API mengembalikan error', [
-                'no_pesanan'     => $noPesanan,
-                'endpoint'       => $statusUrl,
-                'http_status'    => $detail['http_code'],
-                'status_message' => $detail['status_message'],
-                'error_messages' => $detail['error_messages'],
-                'response_body'  => $detail['raw_body'],
-            ]);
-
-            return $this->jsonResponse(
-                'error',
-                $detail['message'],
-                [
-                    'no_pesanan'     => $noPesanan,
-                    'midtrans_code'  => $detail['http_code'],
-                    'status_message' => $detail['status_message'],
-                    'error_messages' => $detail['error_messages'],
-                ],
-                in_array($detail['http_code'], [400, 401, 403], true) ? $detail['http_code'] : 502
-            );
+            $pesan = $body['status_message'] ?? ('Midtrans mengembalikan error HTTP ' . $response->status());
+            return $this->jsonResponse('error', $pesan, ['no_pesanan' => $noPesanan], $response->status() ?: 502);
         }
 
         $transactionStatus = strtolower((string) ($body['transaction_status'] ?? 'pending'));
@@ -563,20 +280,17 @@ class CapiPembayaran extends Controller
             || ($transactionStatus === 'capture' && ($fraudStatus === '' || $fraudStatus === 'accept'));
 
         if ($isLunas) {
-            $mpesanan->tandaiPembayaranLunas((int) $pesanan->id, $this->formatMetodeMidtrans($paymentType));
+            $mpesanan->tandaiPembayaranLunas((int) $pesanan->id, formatMetodeMidtrans($paymentType));
             $pesanan = $mpesanan->cariPesananByNo($noPesanan) ?? $pesanan;
         } elseif (in_array($transactionStatus, ['expire', 'cancel', 'deny'], true)) {
-            $mpembayaran = new Mpembayaran();
-            $mpembayaran->perbaruiStatusVerifikasi((int) $pesanan->id, 'Ditolak', $this->formatMetodeMidtrans($paymentType));
+            (new Mpembayaran())->perbaruiStatusVerifikasi((int) $pesanan->id, 'Ditolak', formatMetodeMidtrans($paymentType));
         }
 
         $lunasFinal = ($pesanan->status_bayar === 'Lunas') || $isLunas;
 
         return $this->jsonResponse(
             'success',
-            $lunasFinal
-                ? 'Pembayaran terverifikasi lunas oleh Midtrans.'
-                : 'Status pembayaran saat ini: ' . strtoupper($transactionStatus) . '.',
+            $lunasFinal ? 'Pembayaran terverifikasi lunas oleh Midtrans.' : 'Status pembayaran saat ini: ' . strtoupper($transactionStatus) . '.',
             [
                 'no_pesanan'         => $pesanan->no_pesanan,
                 'lunas'              => $lunasFinal,
@@ -585,8 +299,7 @@ class CapiPembayaran extends Controller
                 'payment_type'       => $paymentType,
                 'desainer'           => $pesanan->nama_desainer ?: 'Antrean Penugasan Admin',
                 'status_pengerjaan'  => $pesanan->status_pengerjaan,
-            ],
-            200
+            ]
         );
     }
 
@@ -601,50 +314,24 @@ class CapiPembayaran extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->jsonResponse(
-                'error',
-                'Validasi gagal',
-                null,
-                422,
-                ['errors' => $validator->errors()]
-            );
-        }
-
-        $serverKey = $this->ambilServerKey();
-        if ($serverKey === '') {
-            Log::error('Midtrans Callback gagal: MIDTRANS_SERVER_KEY belum dikonfigurasi.');
-            return $this->jsonResponse('error', 'Server key Midtrans belum dikonfigurasi.', null, 500);
+            return $this->jsonResponse('error', 'Validasi gagal', null, 422, ['errors' => $validator->errors()]);
         }
 
         $orderId           = (string) $request->input('order_id');
         $statusCode        = (string) $request->input('status_code');
         $grossAmount       = (string) $request->input('gross_amount');
         $signatureDiterima = (string) $request->input('signature_key');
-        $signatureValid    = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
+        $signatureValid    = hash('sha512', $orderId . $statusCode . $grossAmount . ambilServerKeyMidtrans());
 
         if (!hash_equals($signatureValid, $signatureDiterima)) {
-            Log::warning('Midtrans Callback ditolak: signature_key tidak valid', [
-                'order_id' => $orderId,
-            ]);
-
-            return $this->jsonResponse(
-                'error',
-                'Signature key Midtrans tidak valid (Unauthorized).',
-                null,
-                401
-            );
+            return $this->jsonResponse('error', 'Signature key Midtrans tidak valid (Unauthorized).', null, 401);
         }
 
         $mpesanan = new Mpesanan();
         $pesanan  = $mpesanan->cariPesananByNo($orderId);
 
         if (!$pesanan) {
-            return $this->jsonResponse(
-                'error',
-                'Pesanan ' . $orderId . ' tidak ditemukan.',
-                null,
-                404
-            );
+            return $this->jsonResponse('error', 'Pesanan ' . $orderId . ' tidak ditemukan.', null, 404);
         }
 
         $transactionStatus = strtolower((string) $request->input('transaction_status'));
@@ -652,10 +339,9 @@ class CapiPembayaran extends Controller
         $paymentType       = $request->input('payment_type') ? (string) $request->input('payment_type') : null;
 
         if ($transactionStatus === 'settlement' || ($transactionStatus === 'capture' && ($fraudStatus === '' || $fraudStatus === 'accept'))) {
-            $mpesanan->tandaiPembayaranLunas((int) $pesanan->id, $this->formatMetodeMidtrans($paymentType));
+            $mpesanan->tandaiPembayaranLunas((int) $pesanan->id, formatMetodeMidtrans($paymentType));
         } elseif (in_array($transactionStatus, ['expire', 'cancel', 'deny'], true)) {
-            $mpembayaran = new Mpembayaran();
-            $mpembayaran->perbaruiStatusVerifikasi((int) $pesanan->id, 'Ditolak', $this->formatMetodeMidtrans($paymentType));
+            (new Mpembayaran())->perbaruiStatusVerifikasi((int) $pesanan->id, 'Ditolak', formatMetodeMidtrans($paymentType));
         }
 
         return $this->jsonResponse(
@@ -665,8 +351,7 @@ class CapiPembayaran extends Controller
                 'order_id'           => $orderId,
                 'transaction_status' => $transactionStatus,
                 'payment_type'       => $paymentType,
-            ],
-            200
+            ]
         );
     }
 }

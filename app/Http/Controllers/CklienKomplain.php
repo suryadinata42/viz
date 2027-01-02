@@ -49,7 +49,7 @@ class CklienKomplain extends Controller
         $pesananTersedia = $mkomp->ambilPesananLayakKomplain($idKlien);
         $pesananPraPilih = $request->filled('pesanan_id') ? (int) $request->query('pesanan_id') : null;
 
-        return view('klien.komplain', compact(
+        return view('klien.komplain.view', compact(
             'judul',
             'daftarKomplain',
             'pesananTersedia',
